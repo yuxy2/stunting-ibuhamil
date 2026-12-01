@@ -1,6 +1,7 @@
 import { getDatabase } from '@/lib/mongodb';
 import { hashPassword } from '@/lib/password';
 import { ensureDatabaseSeeded, UserDocument } from '@/lib/seed';
+import { setSessionCookie } from '@/lib/session';
 import { CurrentUser } from '@/types/stunting';
 
 export async function POST(request: Request) {
@@ -19,6 +20,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (password.length < 6) {
+      return Response.json(
+        { ok: false, message: 'Kata sandi minimal harus terdiri dari 6 karakter.' },
+        { status: 400 }
+      );
+    }
+
     await ensureDatabaseSeeded();
     const db = await getDatabase();
     const usersCol = db.collection<UserDocument>('users');
@@ -26,7 +34,10 @@ export async function POST(request: Request) {
     const existing = await usersCol.findOne({ email });
     if (existing) {
       return Response.json(
-        { ok: false, message: 'Email / No. WhatsApp tersebut sudah terdaftar. Silakan masuk (Login).' },
+        {
+          ok: false,
+          message: 'Email / No. WhatsApp tersebut sudah terdaftar. Silakan masuk (Login).',
+        },
         { status: 409 }
       );
     }
@@ -51,6 +62,8 @@ export async function POST(request: Request) {
       anakKe: newUserDoc.anakKe,
       instansi: newUserDoc.instansi,
     };
+
+    await setSessionCookie(email, user);
 
     return Response.json({ ok: true, user }, { status: 201 });
   } catch (error) {

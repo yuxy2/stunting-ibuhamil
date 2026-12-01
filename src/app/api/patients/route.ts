@@ -1,10 +1,19 @@
 import { connection } from 'next/server';
 import { getDatabase } from '@/lib/mongodb';
 import { ensureDatabaseSeeded } from '@/lib/seed';
+import { getSessionUser } from '@/lib/session';
 import { PatientRecord } from '@/types/stunting';
 
 export async function GET() {
   await connection();
+
+  const session = await getSessionUser();
+  if (!session) {
+    return Response.json(
+      { ok: false, message: 'Akses ditolak. Silakan login terlebih dahulu.' },
+      { status: 401 }
+    );
+  }
 
   try {
     await ensureDatabaseSeeded();
@@ -23,13 +32,20 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const session = await getSessionUser();
+  if (!session) {
+    return Response.json(
+      { ok: false, message: 'Silakan login terlebih dahulu untuk menyimpan rekam medis.' },
+      { status: 401 }
+    );
+  }
+
   try {
     const body = await request.json();
     await ensureDatabaseSeeded();
     const db = await getDatabase();
     const patientsCol = db.collection<PatientRecord>('patients');
 
-    // Hitung nomor urut ID berikutnya berdasarkan nilai numerik terbesar agar selalu unik
     const existingIds = await patientsCol
       .find({}, { projection: { _id: 0, id: 1 } })
       .toArray();
@@ -70,7 +86,8 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true, patient: newRecord }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Gagal menyimpan rekam medis ke MongoDB';
+    const message =
+      error instanceof Error ? error.message : 'Gagal menyimpan rekam medis ke MongoDB';
     return Response.json({ ok: false, message }, { status: 500 });
   }
 }

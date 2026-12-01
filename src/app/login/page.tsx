@@ -5,14 +5,16 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
-  ArrowRight,
   Baby,
   Calendar,
+  Eye,
+  EyeOff,
   Home,
   Loader2,
   Lock,
   LogIn,
   Mail,
+  ShieldCheck,
   User,
   UserPlus,
 } from 'lucide-react';
@@ -21,24 +23,19 @@ import { useStunting } from '@/context/StuntingContext';
 
 export default function LoginPage() {
   const router = useRouter();
-  const {
-    setIsAuthenticated,
-    setPasien,
-    loginUser,
-    registerUser,
-    triggerNotification,
-  } = useStunting();
+  const { setPasien, loginUser, registerUser, triggerNotification } = useStunting();
 
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [showPassword, setShowPassword] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
 
   const [authForm, setAuthForm] = useState({
     namaIbu: '',
     umur: '',
     anakKe: '1',
-    email: 'siti.rahma@email.com',
-    password: 'password123',
+    email: '',
+    password: '',
     rememberMe: true,
   });
 
@@ -54,9 +51,7 @@ export default function LoginPage() {
           setErrorMsg(result.message || 'Gagal masuk ke sistem.');
           return;
         }
-        triggerNotification(
-          `Selamat datang kembali, ${result.user?.nama || 'Pengguna'}!`
-        );
+        triggerNotification(`Selamat datang kembali, ${result.user?.nama || 'Pengguna'}!`);
         router.push('/dashboard');
       } else {
         const result = await registerUser({
@@ -80,7 +75,7 @@ export default function LoginPage() {
         }));
 
         triggerNotification(
-          `Pendaftaran berhasil disimpan ke MongoDB! Selamat datang Ibu ${result.user.nama}, silakan lanjutkan skrining.`
+          `Pendaftaran berhasil! Selamat datang Ibu ${result.user.nama}, silakan lanjutkan skrining.`
         );
         router.push('/skrining');
       }
@@ -152,11 +147,6 @@ export default function LoginPage() {
               onClick={() => {
                 setAuthMode('register');
                 setErrorMsg('');
-                setAuthForm((prev) => ({
-                  ...prev,
-                  email: prev.email === 'siti.rahma@email.com' ? '' : prev.email,
-                  password: prev.password === 'password123' ? '' : prev.password,
-                }));
               }}
               className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
                 authMode === 'register'
@@ -187,6 +177,7 @@ export default function LoginPage() {
                     <input
                       type="text"
                       required
+                      autoComplete="name"
                       placeholder="contoh: Ny. Siti Rahmawati"
                       value={authForm.namaIbu}
                       onChange={(e) => setAuthForm({ ...authForm, namaIbu: e.target.value })}
@@ -243,7 +234,8 @@ export default function LoginPage() {
                 <input
                   type="text"
                   required
-                  placeholder="email@contoh.com atau 0812xxxx"
+                  autoComplete="username"
+                  placeholder="Masukkan email atau nomor WhatsApp"
                   value={authForm.email}
                   onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })}
                   className="w-full bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -256,13 +248,27 @@ export default function LoginPage() {
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
-                  placeholder="••••••••"
+                  minLength={authMode === 'register' ? 6 : undefined}
+                  autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
+                  placeholder={
+                    authMode === 'register'
+                      ? 'Minimal 6 karakter'
+                      : 'Masukkan kata sandi Anda'
+                  }
                   value={authForm.password}
                   onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
-                  className="w-full bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-9 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-200 cursor-pointer"
+                  aria-label="Tampilkan atau sembunyikan kata sandi"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 
@@ -274,7 +280,7 @@ export default function LoginPage() {
                   onChange={(e) => setAuthForm({ ...authForm, rememberMe: e.target.checked })}
                   className="rounded border-slate-700 text-emerald-600 focus:ring-emerald-500"
                 />
-                <span>Ingat saya</span>
+                <span>Ingat sesi saya (7 hari)</span>
               </label>
               <button
                 type="button"
@@ -301,27 +307,47 @@ export default function LoginPage() {
               )}
               <span>
                 {isSubmitting
-                  ? 'Memproses ke MongoDB...'
+                  ? 'Memverifikasi...'
                   : authMode === 'login'
-                  ? 'Masuk ke Sistem Skrining'
+                  ? 'Masuk ke Sistem'
                   : 'Daftar & Mulai Skrining'}
               </span>
             </button>
           </form>
 
-          <div className="mt-4 pt-3 border-t border-slate-800 text-center">
-            <button
-              type="button"
-              onClick={() => {
-                setIsAuthenticated(true);
-                triggerNotification('Masuk menggunakan mode demonstrasi cepat.');
-                router.push('/dashboard');
-              }}
-              className="text-xs text-emerald-400 font-semibold hover:text-emerald-300 inline-flex items-center space-x-1 cursor-pointer"
-            >
-              <span>Akses Cepat Pengujian Laporan (Bypass Login)</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+          <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span>
+              {authMode === 'login' ? (
+                <>
+                  Belum memiliki akun?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('register');
+                      setErrorMsg('');
+                    }}
+                    className="text-emerald-400 font-semibold hover:underline cursor-pointer"
+                  >
+                    Daftar Akun Baru
+                  </button>
+                </>
+              ) : (
+                <>
+                  Sudah memiliki akun?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('login');
+                      setErrorMsg('');
+                    }}
+                    className="text-emerald-400 font-semibold hover:underline cursor-pointer"
+                  >
+                    Masuk di sini
+                  </button>
+                </>
+              )}
+            </span>
           </div>
         </div>
       </div>

@@ -1,5 +1,4 @@
 import { getDatabase } from '@/lib/mongodb';
-import { hashPassword } from '@/lib/password';
 import { CASE_BASE, INITIAL_PATIENTS, MASTER_GEJALA } from '@/data/knowledge-base';
 import { CurrentUser, Gejala, KasusCBR, PatientRecord } from '@/types/stunting';
 
@@ -46,35 +45,9 @@ async function runSeed(): Promise<void> {
     await patientsCol.createIndex({ createdAt: -1 });
   }
 
-  // 4. Seed Akun Default (Ibu Hamil & Petugas KIA)
+  // 4. Pastikan indeks unik email pada koleksi users (tanpa password demo bawaan)
   const usersCol = db.collection<UserDocument>('users');
-  const usersCount = await usersCol.countDocuments();
-  if (usersCount === 0) {
-    const now = new Date().toISOString();
-    await usersCol.insertMany([
-      {
-        email: 'siti.rahma@email.com',
-        passwordHash: hashPassword('password123'),
-        nama: 'Ny. Siti Rahmawati',
-        role: 'Ibu Hamil (Pasien)',
-        umur: 24,
-        anakKe: 1,
-        instansi: 'Puskesmas Sleman - Unit KIA',
-        createdAt: now,
-      },
-      {
-        email: 'petugas@puskesmas.id',
-        passwordHash: hashPassword('password123'),
-        nama: 'Bidan Dewi Kartika, A.Md.Keb',
-        role: 'Petugas KIA Puskesmas',
-        umur: 31,
-        anakKe: 1,
-        instansi: 'Puskesmas Sleman - Unit KIA',
-        createdAt: now,
-      },
-    ]);
-    await usersCol.createIndex({ email: 1 }, { unique: true });
-  }
+  await usersCol.createIndex({ email: 1 }, { unique: true });
 }
 
 export async function ensureDatabaseSeeded(): Promise<void> {

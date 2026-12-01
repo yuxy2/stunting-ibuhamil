@@ -18,12 +18,10 @@ import { useStunting } from '@/context/StuntingContext';
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { isAuthenticated, setIsAuthenticated, currentUser, triggerNotification } = useStunting();
+  const { isAuthenticated, logoutUser, currentUser, triggerNotification } = useStunting();
 
-  const showDashboardTab = isAuthenticated || pathname === '/dashboard';
-
-  const handleLogout = () => {
-    setIsAuthenticated(false);
+  const handleLogout = async () => {
+    await logoutUser();
     router.push('/');
     triggerNotification('Anda telah keluar dari sesi.');
   };
@@ -61,7 +59,7 @@ export default function Navbar() {
               <span>Halaman Pembuka</span>
             </Link>
 
-            {showDashboardTab && (
+            {isAuthenticated && (
               <Link
                 href="/dashboard"
                 className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
@@ -125,6 +123,7 @@ export default function Navbar() {
                   </span>
                 </div>
                 <button
+                  type="button"
                   onClick={handleLogout}
                   title="Keluar Akun"
                   className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center border border-slate-200 transition-colors cursor-pointer"
@@ -138,7 +137,7 @@ export default function Navbar() {
                 className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-sm flex items-center space-x-1.5 transition-all active:scale-95"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Login Petugas</span>
+                <span>Login / Daftar</span>
               </Link>
             )}
           </div>
@@ -155,7 +154,7 @@ export default function Navbar() {
         >
           Pembuka
         </Link>
-        {showDashboardTab && (
+        {isAuthenticated && (
           <Link
             href="/dashboard"
             className={`px-3 py-1 rounded-lg shrink-0 font-medium ${

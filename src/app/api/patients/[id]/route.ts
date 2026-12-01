@@ -1,8 +1,17 @@
 import type { NextRequest } from 'next/server';
 import { getDatabase } from '@/lib/mongodb';
+import { getSessionUser } from '@/lib/session';
 import { PatientRecord } from '@/types/stunting';
 
 export async function DELETE(_req: NextRequest, ctx: RouteContext<'/api/patients/[id]'>) {
+  const session = await getSessionUser();
+  if (!session) {
+    return Response.json(
+      { ok: false, message: 'Akses ditolak. Silakan login terlebih dahulu.' },
+      { status: 401 }
+    );
+  }
+
   try {
     const { id } = await ctx.params;
     const db = await getDatabase();

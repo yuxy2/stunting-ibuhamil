@@ -7,13 +7,11 @@ import React, {
   useEffect,
   useRef,
   useCallback,
-  useSyncExternalStore,
 } from 'react';
 import {
   CASE_BASE,
   DEFAULT_PASIEN,
   DEFAULT_USER_CF,
-  INITIAL_PATIENTS,
   MASTER_GEJALA,
 } from '@/data/knowledge-base';
 import {
@@ -42,9 +40,8 @@ interface AuthResult {
 
 interface StuntingContextValue {
   isAuthenticated: boolean;
-  setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>;
+  authReady: boolean;
   currentUser: CurrentUser;
-  setCurrentUser: React.Dispatch<React.SetStateAction<CurrentUser>>;
   patientsList: PatientRecord[];
   gejalaList: Gejala[];
   caseList: KasusCBR[];
@@ -61,122 +58,27 @@ interface StuntingContextValue {
   deleteMedicalRecord: (id: string) => Promise<boolean>;
   loginUser: (email: string, password: string) => Promise<AuthResult>;
   registerUser: (payload: RegisterPayload) => Promise<AuthResult>;
+  logoutUser: () => Promise<void>;
   toastMessage: string;
   triggerNotification: (msg: string) => void;
 }
 
-const DEFAULT_CURRENT_USER: CurrentUser = {
-  nama: 'Ny. Siti Rahmawati',
-  role: 'Ibu Hamil (Pasien)',
+const GUEST_USER: CurrentUser = {
+  nama: 'Tamu',
+  role: 'Belum Login',
   umur: 24,
   anakKe: 1,
   instansi: 'Puskesmas Sleman - Unit KIA',
 };
 
-const STORAGE_KEYS = {
-  AUTH: 'sp_stunting_auth_v1',
-  USER: 'sp_stunting_user_v1',
-};
-
-interface AuthSessionState {
-  isAuthenticated: boolean;
-  currentUser: CurrentUser;
-}
-
-const SERVER_AUTH_SNAPSHOT: AuthSessionState = {
-  isAuthenticated: false,
-  currentUser: DEFAULT_CURRENT_USER,
-};
-
-let clientAuthSnapshot: AuthSessionState | null = null;
-const authListeners = new Set<() => void>();
-
-function readAuthFromStorage(): AuthSessionState {
-  if (typeof window === 'undefined') {
-    return SERVER_AUTH_SNAPSHOT;
-  }
-
-  let isAuthenticated = false;
-  let currentUser = DEFAULT_CURRENT_USER;
-
-  try {
-    const savedAuth = localStorage.getItem(STORAGE_KEYS.AUTH);
-    if (savedAuth === 'true') {
-      isAuthenticated = true;
-    }
-
-    const savedUser = localStorage.getItem(STORAGE_KEYS.USER);
-    if (savedUser) {
-      const parsedUser = JSON.parse(savedUser);
-      if (parsedUser && parsedUser.nama) {
-        currentUser = parsedUser;
-      }
-    }
-  } catch {
-    // Ignore storage read errors
-  }
-
-  return { isAuthenticated, currentUser };
-}
-
-function getClientAuthSnapshot(): AuthSessionState {
-  if (!clientAuthSnapshot) {
-    clientAuthSnapshot = readAuthFromStorage();
-  }
-  return clientAuthSnapshot;
-}
-
-function getServerAuthSnapshot(): AuthSessionState {
-  return SERVER_AUTH_SNAPSHOT;
-}
-
-function updateAuthSession(updater: (prev: AuthSessionState) => AuthSessionState) {
-  const prev = getClientAuthSnapshot();
-  const next = updater(prev);
-  clientAuthSnapshot = next;
-
-  if (typeof window !== 'undefined') {
-    try {
-      localStorage.setItem(STORAGE_KEYS.AUTH, String(next.isAuthenticated));
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(next.currentUser));
-    } catch {
-      // Ignore storage write errors
-    }
-  }
-
-  authListeners.forEach((listener) => listener());
-}
-
-function subscribeAuth(listener: () => void) {
-  authListeners.add(listener);
-
-  const handleStorage = () => {
-    clientAuthSnapshot = readAuthFromStorage();
-    listener();
-  };
-
-  if (typeof window !== 'undefined') {
-    window.addEventListener('storage', handleStorage);
-  }
-
-  return () => {
-    authListeners.delete(listener);
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('storage', handleStorage);
-    }
-  };
-}
-
 const StuntingContext = createContext<StuntingContextValue | undefined>(undefined);
 
 export function StuntingProvider({ children }: { children: React.ReactNode }) {
-  const authSession = useSyncExternalStore(
-    subscribeAuth,
-    getClientAuthSnapshot,
-    getServerAuthSnapshot
-  );
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [currentUser, setCurrentUser] = useState<CurrentUser>(GUEST_USER);
 
-  const [patientsList, setPatientsList] = useState<PatientRecord[]>(INITIAL_PATIENTS);
+  const [patientsList, setPatientsList] = useState<PatientRecord[]>([]);
   const [gejalaList, setGejalaList] = useState<Gejala[]>(MASTER_GEJALA);
   const [caseList, setCaseList] = useState<KasusCBR[]>(CASE_BASE);
   const [dbConnected, setDbConnected] = useState<boolean | null>(null);
@@ -188,26 +90,6 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>> = useCallback(
-    (action) => {
-      updateAuthSession((prev) => ({
-        ...prev,
-        isAuthenticated: typeof action === 'function' ? action(prev.isAuthenticated) : action,
-      }));
-    },
-    []
-  );
-
-  const setCurrentUser: React.Dispatch<React.SetStateAction<CurrentUser>> = useCallback(
-    (action) => {
-      updateAuthSession((prev) => ({
-        ...prev,
-        currentUser: typeof action === 'function' ? action(prev.currentUser) : action,
-      }));
-    },
-    []
-  );
-
   const triggerNotification = useCallback((msg: string) => {
     if (toastTimerRef.current) {
       clearTimeout(toastTimerRef.current);
@@ -218,23 +100,24 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
     }, 3500);
   }, []);
 
-  const refreshData = useCallback(async () => {
-    setIsLoadingData(true);
+  const fetchPatients = useCallback(async () => {
     try {
-      const [patientsRes, knowledgeRes] = await Promise.all([
-        fetch('/api/patients', { cache: 'no-store' }),
-        fetch('/api/knowledge', { cache: 'no-store' }),
-      ]);
-
+      const patientsRes = await fetch('/api/patients', { cache: 'no-store' });
       const patientsJson = await patientsRes.json();
-      const knowledgeJson = await knowledgeRes.json();
-
       if (patientsRes.ok && patientsJson.ok && Array.isArray(patientsJson.patients)) {
         setPatientsList(patientsJson.patients);
         setDbConnected(true);
-      } else {
-        setDbConnected(false);
       }
+    } catch {
+      // Ignore network errors
+    }
+  }, []);
+
+  const refreshData = useCallback(async () => {
+    setIsLoadingData(true);
+    try {
+      const knowledgeRes = await fetch('/api/knowledge', { cache: 'no-store' });
+      const knowledgeJson = await knowledgeRes.json();
 
       if (knowledgeRes.ok && knowledgeJson.ok) {
         if (Array.isArray(knowledgeJson.gejala) && knowledgeJson.gejala.length > 0) {
@@ -243,30 +126,30 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(knowledgeJson.cases) && knowledgeJson.cases.length > 0) {
           setCaseList(knowledgeJson.cases);
         }
+        setDbConnected(true);
+      } else {
+        setDbConnected(false);
+      }
+
+      if (isAuthenticated) {
+        await fetchPatients();
       }
     } catch {
       setDbConnected(false);
     } finally {
       setIsLoadingData(false);
     }
-  }, []);
+  }, [fetchPatients, isAuthenticated]);
 
   useEffect(() => {
     let active = true;
 
     Promise.all([
-      fetch('/api/patients', { cache: 'no-store' }).then((r) => r.json()),
+      fetch('/api/auth/me', { cache: 'no-store' }).then((r) => r.json()),
       fetch('/api/knowledge', { cache: 'no-store' }).then((r) => r.json()),
     ])
-      .then(([patientsJson, knowledgeJson]) => {
+      .then(async ([meJson, knowledgeJson]) => {
         if (!active) return;
-
-        if (patientsJson?.ok && Array.isArray(patientsJson.patients)) {
-          setPatientsList(patientsJson.patients);
-          setDbConnected(true);
-        } else {
-          setDbConnected(false);
-        }
 
         if (knowledgeJson?.ok) {
           if (Array.isArray(knowledgeJson.gejala) && knowledgeJson.gejala.length > 0) {
@@ -275,13 +158,32 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
           if (Array.isArray(knowledgeJson.cases) && knowledgeJson.cases.length > 0) {
             setCaseList(knowledgeJson.cases);
           }
+          setDbConnected(true);
+        } else {
+          setDbConnected(false);
+        }
+
+        if (meJson?.authenticated && meJson.user) {
+          setCurrentUser(meJson.user);
+          setIsAuthenticated(true);
+          const pRes = await fetch('/api/patients', { cache: 'no-store' });
+          const pJson = await pRes.json();
+          if (active && pRes.ok && pJson?.ok && Array.isArray(pJson.patients)) {
+            setPatientsList(pJson.patients);
+          }
+        } else {
+          setIsAuthenticated(false);
+          setPatientsList([]);
         }
       })
       .catch(() => {
         if (active) setDbConnected(false);
       })
       .finally(() => {
-        if (active) setIsLoadingData(false);
+        if (active) {
+          setAuthReady(true);
+          setIsLoadingData(false);
+        }
       });
 
     return () => {
@@ -385,13 +287,15 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
         }
         setCurrentUser(data.user);
         setIsAuthenticated(true);
+        setAuthReady(true);
         setDbConnected(true);
+        await fetchPatients();
         return { ok: true, user: data.user };
       } catch {
         return { ok: false, message: 'Gagal menghubungi server autentikasi.' };
       }
     },
-    [setCurrentUser, setIsAuthenticated]
+    [fetchPatients]
   );
 
   const registerUser = useCallback(
@@ -408,22 +312,34 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
         }
         setCurrentUser(data.user);
         setIsAuthenticated(true);
+        setAuthReady(true);
         setDbConnected(true);
+        await fetchPatients();
         return { ok: true, user: data.user };
       } catch {
         return { ok: false, message: 'Gagal menghubungi server pendaftaran.' };
       }
     },
-    [setCurrentUser, setIsAuthenticated]
+    [fetchPatients]
   );
+
+  const logoutUser = useCallback(async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Ignore logout network error
+    }
+    setIsAuthenticated(false);
+    setCurrentUser(GUEST_USER);
+    setPatientsList([]);
+  }, []);
 
   return (
     <StuntingContext.Provider
       value={{
-        isAuthenticated: authSession.isAuthenticated,
-        setIsAuthenticated,
-        currentUser: authSession.currentUser,
-        setCurrentUser,
+        isAuthenticated,
+        authReady,
+        currentUser,
         patientsList,
         gejalaList,
         caseList,
@@ -440,6 +356,7 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
         deleteMedicalRecord,
         loginUser,
         registerUser,
+        logoutUser,
         toastMessage,
         triggerNotification,
       }}

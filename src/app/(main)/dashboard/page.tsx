@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Activity,
   AlertTriangle,
@@ -10,6 +11,8 @@ import {
   ClipboardList,
   Database,
   Heart,
+  Loader2,
+  Lock,
   Printer,
   RefreshCw,
   Search,
@@ -21,7 +24,10 @@ import PregnantMotherIllustration from '@/components/PregnantMotherIllustration'
 import { useStunting } from '@/context/StuntingContext';
 
 export default function DashboardPage() {
+  const router = useRouter();
   const {
+    isAuthenticated,
+    authReady,
     currentUser,
     patientsList,
     dbConnected,
@@ -34,6 +40,13 @@ export default function DashboardPage() {
   const [searchFilter, setSearchFilter] = useState<string>('');
   const [kategoriFilter, setKategoriFilter] = useState<string>('ALL');
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (authReady && !isAuthenticated) {
+      triggerNotification('Silakan login terlebih dahulu untuk mengakses Dashboard Rekam Medis.');
+      router.replace('/login');
+    }
+  }, [authReady, isAuthenticated, router, triggerNotification]);
 
   const filteredPatients = useMemo(() => {
     return patientsList.filter((p) => {
@@ -65,6 +78,28 @@ export default function DashboardPage() {
       triggerNotification(`Gagal menghapus rekam medis ${id}.`);
     }
   };
+
+  if (!authReady || !isAuthenticated) {
+    return (
+      <main className="flex-1 flex items-center justify-center px-4 py-16">
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm text-center max-w-sm w-full space-y-3">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+            {!authReady ? (
+              <Loader2 className="w-6 h-6 animate-spin" />
+            ) : (
+              <Lock className="w-6 h-6" />
+            )}
+          </div>
+          <h2 className="text-sm font-bold text-slate-900">
+            {!authReady ? 'Memverifikasi Sesi Keamanan...' : 'Akses Terbatas'}
+          </h2>
+          <p className="text-xs text-slate-500">
+            Halaman rekam medis hanya dapat diakses oleh pengguna yang telah masuk ke sistem.
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">

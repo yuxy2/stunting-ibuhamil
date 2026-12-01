@@ -1,6 +1,7 @@
 import { getDatabase } from '@/lib/mongodb';
 import { verifyPassword } from '@/lib/password';
 import { ensureDatabaseSeeded, UserDocument } from '@/lib/seed';
+import { setSessionCookie } from '@/lib/session';
 import { CurrentUser } from '@/types/stunting';
 
 export async function POST(request: Request) {
@@ -35,9 +36,12 @@ export async function POST(request: Request) {
       instansi: userDoc.instansi,
     };
 
+    await setSessionCookie(email, user);
+
     return Response.json({ ok: true, user });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Gagal melakukan autentikasi ke MongoDB';
+    const message =
+      error instanceof Error ? error.message : 'Gagal melakukan autentikasi ke MongoDB';
     return Response.json({ ok: false, message }, { status: 500 });
   }
 }

@@ -26,6 +26,7 @@ import { useStunting } from '@/context/StuntingContext';
 export default function SkriningPage() {
   const router = useRouter();
   const {
+    isAuthenticated,
     pasien,
     setPasien,
     userCF,
@@ -48,6 +49,15 @@ export default function SkriningPage() {
 
   const handleSaveToMedicalRecord = async () => {
     if (!inferenceResult || isSaving) return;
+
+    if (!isAuthenticated) {
+      triggerNotification(
+        'Silakan masuk atau daftar akun terlebih dahulu untuk menyimpan hasil skrining ke Rekam Medis.'
+      );
+      router.push('/login');
+      return;
+    }
+
     setIsSaving(true);
     try {
       const newRecord = await saveMedicalRecord(inferenceResult);

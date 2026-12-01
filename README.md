@@ -14,9 +14,7 @@ Saat pertama kali terhubung, aplikasi otomatis melakukan *auto-seeding* pada kol
 - `gejala` — 13 indikator gejala klinis ibu hamil (`G01`–`G13`), bobot CBR, dan derajat keyakinan pakar (`cfPakar`).
 - `cases` — 5 arsip kasus rujukan masa lalu (`KASUS-001`–`KASUS-005`) beserta solusi intervensi medis & gizi.
 - `patients` — Riwayat rekam medis hasil skrining ibu hamil (`PAS-001`, dst.).
-- `users` — Akun pengguna terenkripsi (`scrypt` + *salt*). Akun bawaan untuk pengujian:
-  - **Pasien Ibu Hamil:** `siti.rahma@email.com` / `password123`
-  - **Petugas KIA Puskesmas:** `petugas@puskesmas.id` / `password123`
+- `users` — Akun pengguna terenkripsi (`scrypt` + *salt*) dengan sesi aman menggunakan *signed `httpOnly` cookie* (HMAC-SHA256). Pengguna dapat mendaftarkan akun baru langsung melalui halaman `/login`.
 
 ---
 
