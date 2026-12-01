@@ -1,0 +1,330 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  AlertCircle,
+  ArrowRight,
+  Baby,
+  Calendar,
+  Home,
+  Loader2,
+  Lock,
+  LogIn,
+  Mail,
+  User,
+  UserPlus,
+} from 'lucide-react';
+import PregnantMotherIllustration from '@/components/PregnantMotherIllustration';
+import { useStunting } from '@/context/StuntingContext';
+
+export default function LoginPage() {
+  const router = useRouter();
+  const {
+    setIsAuthenticated,
+    setPasien,
+    loginUser,
+    registerUser,
+    triggerNotification,
+  } = useStunting();
+
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string>('');
+
+  const [authForm, setAuthForm] = useState({
+    namaIbu: '',
+    umur: '',
+    anakKe: '1',
+    email: 'siti.rahma@email.com',
+    password: 'password123',
+    rememberMe: true,
+  });
+
+  const handleAuthSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setIsSubmitting(true);
+
+    try {
+      if (authMode === 'login') {
+        const result = await loginUser(authForm.email, authForm.password);
+        if (!result.ok) {
+          setErrorMsg(result.message || 'Gagal masuk ke sistem.');
+          return;
+        }
+        triggerNotification(
+          `Selamat datang kembali, ${result.user?.nama || 'Pengguna'}!`
+        );
+        router.push('/dashboard');
+      } else {
+        const result = await registerUser({
+          namaIbu: authForm.namaIbu,
+          umur: authForm.umur,
+          anakKe: authForm.anakKe,
+          email: authForm.email,
+          password: authForm.password,
+        });
+
+        if (!result.ok || !result.user) {
+          setErrorMsg(result.message || 'Gagal mendaftarkan akun.');
+          return;
+        }
+
+        // Sinkronkan langsung ke formulir skrining
+        setPasien((prev) => ({
+          ...prev,
+          nama: result.user!.nama,
+          usia: result.user!.umur,
+        }));
+
+        triggerNotification(
+          `Pendaftaran berhasil disimpan ke MongoDB! Selamat datang Ibu ${result.user.nama}, silakan lanjutkan skrining.`
+        );
+        router.push('/skrining');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 flex flex-col justify-center items-center px-4 py-8 text-slate-100 font-sans">
+      <div className="max-w-4xl w-full bg-slate-900/90 backdrop-blur-xl border border-slate-700/60 rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+        <div className="absolute -top-16 -right-16 w-56 h-56 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-teal-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+        {/* Kolom Kiri: Ilustrasi Karakter & Branding */}
+        <div className="md:col-span-5 flex flex-col items-center text-center border-b md:border-b-0 md:border-r border-slate-800 pb-6 md:pb-0 md:pr-6">
+          <div className="relative mb-3">
+            <PregnantMotherIllustration className="w-44 h-44 sm:w-52 sm:h-52" />
+          </div>
+          <div className="space-y-1">
+            <span className="text-[10px] font-bold tracking-widest uppercase bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full border border-emerald-400/30">
+              Pencegahan Prenatal
+            </span>
+            <h2 className="text-lg font-bold text-white pt-2">Kawal Generasi Bebas Stunting</h2>
+            <p className="text-xs text-slate-400 max-w-xs">
+              Skrining dini kesehatan ibu hamil berbasis kecerdasan buatan Case-Based Reasoning dan
+              Certainty Factor.
+            </p>
+          </div>
+        </div>
+
+        {/* Kolom Kanan: Form */}
+        <div className="md:col-span-7">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <span className="text-[11px] font-semibold tracking-wider uppercase text-emerald-400 block mb-0.5">
+                Universitas Janabadra • Informatika
+              </span>
+              <h1 className="text-xl font-black text-white tracking-tight">
+                Sistem Pakar Stunting Bumil
+              </h1>
+            </div>
+            <Link
+              href="/"
+              className="text-xs text-slate-400 hover:text-white flex items-center gap-1 bg-slate-800/80 px-2.5 py-1.5 rounded-lg border border-slate-700"
+            >
+              <Home className="w-3.5 h-3.5" />
+              <span>Beranda</span>
+            </Link>
+          </div>
+
+          <div className="flex bg-slate-800/80 p-1 rounded-xl mb-5 border border-slate-700/50 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('login');
+                setErrorMsg('');
+              }}
+              className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
+                authMode === 'login'
+                  ? 'bg-emerald-600 text-white shadow-md'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Masuk Akun (Login)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('register');
+                setErrorMsg('');
+                setAuthForm((prev) => ({
+                  ...prev,
+                  email: prev.email === 'siti.rahma@email.com' ? '' : prev.email,
+                  password: prev.password === 'password123' ? '' : prev.password,
+                }));
+              }}
+              className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
+                authMode === 'register'
+                  ? 'bg-emerald-600 text-white shadow-md'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Daftar Akun Ibu Hamil
+            </button>
+          </div>
+
+          {errorMsg && (
+            <div className="mb-4 p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleAuthSubmit} className="space-y-3.5 text-xs">
+            {authMode === 'register' && (
+              <>
+                <div>
+                  <label className="block text-slate-300 font-medium mb-1">
+                    Nama Lengkap Ibu Hamil
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      required
+                      placeholder="contoh: Ny. Siti Rahmawati"
+                      value={authForm.namaIbu}
+                      onChange={(e) => setAuthForm({ ...authForm, namaIbu: e.target.value })}
+                      className="w-full bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">Umur Ibu (Tahun)</label>
+                    <div className="relative">
+                      <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                      <input
+                        type="number"
+                        required
+                        min="14"
+                        max="55"
+                        placeholder="contoh: 24"
+                        value={authForm.umur}
+                        onChange={(e) => setAuthForm({ ...authForm, umur: e.target.value })}
+                        className="w-full bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">
+                      Anak Keberapa (Gravida)
+                    </label>
+                    <div className="relative">
+                      <Baby className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                      <select
+                        value={authForm.anakKe}
+                        onChange={(e) => setAuthForm({ ...authForm, anakKe: e.target.value })}
+                        className="w-full bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      >
+                        <option value="1">Anak ke-1 (Pertama / Primigravida)</option>
+                        <option value="2">Anak ke-2</option>
+                        <option value="3">Anak ke-3</option>
+                        <option value="4">Anak ke-4</option>
+                        <option value="5">Anak ke-5 atau lebih</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">Email / No. WhatsApp</label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  required
+                  placeholder="email@contoh.com atau 0812xxxx"
+                  value={authForm.email}
+                  onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })}
+                  className="w-full bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">Kata Sandi (Password)</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="password"
+                  required
+                  placeholder="••••••••"
+                  value={authForm.password}
+                  onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
+                  className="w-full bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+              <label className="flex items-center space-x-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={authForm.rememberMe}
+                  onChange={(e) => setAuthForm({ ...authForm, rememberMe: e.target.checked })}
+                  className="rounded border-slate-700 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span>Ingat saya</span>
+              </label>
+              <button
+                type="button"
+                className="text-emerald-400 cursor-pointer hover:underline"
+                onClick={() =>
+                  triggerNotification('Silakan hubungi Bidan/Petugas Posyandu untuk bantuan akun.')
+                }
+              >
+                Bantuan akun?
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full mt-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl shadow-lg flex items-center justify-center space-x-2 transition-all active:scale-[0.98] cursor-pointer"
+            >
+              {isSubmitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : authMode === 'login' ? (
+                <LogIn className="w-4 h-4" />
+              ) : (
+                <UserPlus className="w-4 h-4" />
+              )}
+              <span>
+                {isSubmitting
+                  ? 'Memproses ke MongoDB...'
+                  : authMode === 'login'
+                  ? 'Masuk ke Sistem Skrining'
+                  : 'Daftar & Mulai Skrining'}
+              </span>
+            </button>
+          </form>
+
+          <div className="mt-4 pt-3 border-t border-slate-800 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setIsAuthenticated(true);
+                triggerNotification('Masuk menggunakan mode demonstrasi cepat.');
+                router.push('/dashboard');
+              }}
+              className="text-xs text-emerald-400 font-semibold hover:text-emerald-300 inline-flex items-center space-x-1 cursor-pointer"
+            >
+              <span>Akses Cepat Pengujian Laporan (Bypass Login)</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

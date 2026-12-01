@@ -1,0 +1,76 @@
+import { connection } from 'next/server';
+import { getDatabase } from '@/lib/mongodb';
+import { ensureDatabaseSeeded } from '@/lib/seed';
+import { PatientRecord } from '@/types/stunting';
+
+export async function GET() {
+  await connection();
+
+  try {
+    await ensureDatabaseSeeded();
+    const db = await getDatabase();
+    const patients = await db
+      .collection<PatientRecord>('patients')
+      .find({}, { projection: { _id: 0 } })
+      .sort({ createdAt: -1, id: -1 })
+      .toArray();
+
+    return Response.json({ ok: true, patients });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Gagal memuat data rekam medis';
+    return Response.json({ ok: false, message }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    await ensureDatabaseSeeded();
+    const db = await getDatabase();
+    const patientsCol = db.collection<PatientRecord>('patients');
+
+    // Hitung nomor urut ID berikutnya berdasarkan nilai numerik terbesar agar selalu unik
+    const existingIds = await patientsCol
+      .find({}, { projection: { _id: 0, id: 1 } })
+      .toArray();
+
+    let maxNum = 0;
+    for (const item of existingIds) {
+      const match = item.id?.match(/PAS-(\d+)/i);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNum) maxNum = num;
+      }
+    }
+
+    const nextId = `PAS-${String(maxNum + 1).padStart(3, '0')}`;
+    const now = new Date();
+
+    const newRecord: PatientRecord = {
+      id: nextId,
+      nama: String(body.nama || '').trim() || 'Ibu Hamil Anonim',
+      usia: Number(body.usia) || 24,
+      usiaKehamilan: Number(body.usiaKehamilan) || 12,
+      beratBadan: body.beratBadan !== undefined ? Number(body.beratBadan) : undefined,
+      tinggiBadan: body.tinggiBadan !== undefined ? Number(body.tinggiBadan) : undefined,
+      lila: Number(body.lila) || 23.5,
+      hb: Number(body.hb) || 11.0,
+      keluhan: body.keluhan ? String(body.keluhan) : '',
+      userCF: body.userCF || {},
+      kategori: String(body.kategori || 'P03 (Risiko Rendah / Pertumbuhan Optimal)'),
+      cf: typeof body.cf === 'string' ? body.cf : `${Number(body.cfPercent || 0)}%`,
+      cbrSimilarity: body.cbrSimilarity ? String(body.cbrSimilarity) : undefined,
+      kasusRujukanId: body.kasusRujukanId ? String(body.kasusRujukanId) : undefined,
+      solusi: body.solusi ? String(body.solusi) : undefined,
+      tanggal: now.toISOString().split('T')[0],
+      createdAt: now.toISOString(),
+    };
+
+    await patientsCol.insertOne({ ...newRecord });
+
+    return Response.json({ ok: true, patient: newRecord }, { status: 201 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Gagal menyimpan rekam medis ke MongoDB';
+    return Response.json({ ok: false, message }, { status: 500 });
+  }
+}

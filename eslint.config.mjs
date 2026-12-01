@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "sistem_pakar_deteksi_stunting_ibu_hamil.tsx",
   ]),
 ]);
 

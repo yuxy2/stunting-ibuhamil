@@ -1,0 +1,350 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  Building2,
+  Calculator,
+  CheckCircle2,
+  HeartHandshake,
+  HelpCircle,
+  Info,
+  LogIn,
+  ShieldAlert,
+  Sliders,
+  Sparkles,
+  Stethoscope,
+  UserCheck,
+} from 'lucide-react';
+import PregnantMotherIllustration from '@/components/PregnantMotherIllustration';
+import { useStunting } from '@/context/StuntingContext';
+
+export default function LandingPage() {
+  const { isAuthenticated } = useStunting();
+
+  return (
+    <main className="flex-1 w-full flex flex-col">
+      {/* Hero Section */}
+      <section className="bg-gradient-to-b from-emerald-950 via-slate-900 to-slate-900 text-white py-16 lg:py-24 relative overflow-hidden">
+        <div className="absolute top-0 right-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute bottom-0 left-10 w-80 h-80 bg-teal-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-xs font-bold tracking-wide">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Sistem Pakar Kecerdasan Buatan Terpadu</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
+              Yakin Janin Tumbuh Sehat Tanpa Risiko Stunting?
+            </h1>
+
+            <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+              Deteksi dini kondisi Kurang Energi Kronis (KEK), anemia gestasional, dan faktor
+              penghambat tumbuh kembang janin sejak masa prenatal menggunakan kombinasi presisi{' '}
+              <strong>Case-Based Reasoning</strong> dan <strong>Certainty Factor</strong>.
+            </p>
+
+            <div className="pt-2 flex flex-wrap gap-3.5 justify-center lg:justify-start">
+              <Link
+                href="/skrining"
+                className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl text-xs sm:text-sm shadow-xl flex items-center space-x-2 transition-transform active:scale-95"
+              >
+                <Stethoscope className="w-4 h-4 text-slate-950" />
+                <span>Mulai Deteksi Sekarang</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+
+              <Link
+                href={isAuthenticated ? '/dashboard' : '/login'}
+                className="px-5 py-3 bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs sm:text-sm border border-slate-700 shadow-md flex items-center space-x-2 transition-colors"
+              >
+                <LogIn className="w-4 h-4 text-emerald-400" />
+                <span>Portal Petugas KIA</span>
+              </Link>
+            </div>
+
+            {/* Ringkasan Nilai Keunggulan */}
+            <div className="pt-4 grid grid-cols-3 gap-3 max-w-lg mx-auto lg:mx-0 border-t border-slate-800 text-center lg:text-left">
+              <div>
+                <div className="text-xl sm:text-2xl font-black text-emerald-400">1.000 HPK</div>
+                <div className="text-[11px] text-slate-400">Fokus Masa Emas</div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-black text-teal-400">Hybrid AI</div>
+                <div className="text-[11px] text-slate-400">CBR &amp; Certainty Factor</div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-black text-rose-400">95%+</div>
+                <div className="text-[11px] text-slate-400">Validitas Pakar Medis</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Karakter Ilustrasi Ibu Hamil di Hero */}
+          <div className="lg:col-span-5 flex justify-center">
+            <div className="relative">
+              <div className="w-64 h-64 sm:w-80 sm:h-80 bg-gradient-to-tr from-emerald-500/20 to-teal-400/20 rounded-full blur-2xl absolute -inset-4"></div>
+              <PregnantMotherIllustration className="w-64 h-64 sm:w-80 sm:h-80" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Mitra Faskes & Objek Penelitian */}
+      <section className="bg-white border-y border-slate-200 py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 block">
+                Objek Penelitian &amp; Mitra Validasi
+              </span>
+              <h3 className="text-base font-bold text-slate-900 mt-0.5">
+                Unit Pelayanan KIA Puskesmas Wilayah Kabupaten Sleman
+              </h3>
+              <p className="text-xs text-slate-500 mt-1 max-w-xl">
+                Basis pengetahuan dan data kasus riwayat masa lalu diselaraskan langsung dengan
+                pedoman Antenatal Care (ANC) terpadu Dinas Kesehatan dan standar Buku KIA Kementerian
+                Kesehatan RI.
+              </p>
+            </div>
+
+            <div className="flex items-center space-x-3 bg-slate-50 border border-slate-200 p-3.5 rounded-2xl shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-black">
+                <Building2 className="w-5 h-5" />
+              </div>
+              <div className="text-xs">
+                <span className="font-bold text-slate-900 block">Unit KIA &amp; Posyandu Sleman</span>
+                <span className="text-[11px] text-slate-500">D.I. Yogyakarta 55581</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Tutorial / Cara Penggunaan Aplikasi (4 Langkah Praktis) */}
+      <section className="py-14 bg-slate-50 border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="text-center space-y-2 max-w-2xl mx-auto">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 bg-emerald-100/60 px-3 py-1 rounded-full border border-emerald-200">
+              Panduan Praktis
+            </span>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+              Cara Penggunaan Aplikasi Ini
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Panduan langkah demi langkah cara mengoperasikan aplikasi web sistem pakar untuk
+              mendeteksi risiko stunting janin secara mandiri.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {/* Langkah 1 */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative space-y-3 hover:border-emerald-300 hover:shadow-md transition-all group">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white font-black text-xs flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                  Step 1
+                </div>
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                  Buka Menu
+                </span>
+              </div>
+              <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <UserCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Akses Menu Skrining &amp; Masukkan Data</span>
+              </h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Klik tombol <strong>&quot;Mulai Deteksi Sekarang&quot;</strong> atau pilih menu{' '}
+                <strong>Skrining Ibu Hamil</strong>. Masukkan identitas ibu, usia kehamilan, lingkar
+                lengan atas (LiLA), dan kadar Hb.
+              </p>
+              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1">
+                <Info className="w-3 h-3 text-emerald-500 shrink-0" />
+                <span>Data dapat disesuaikan dengan Buku KIA</span>
+              </div>
+            </div>
+
+            {/* Langkah 2 */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative space-y-3 hover:border-teal-300 hover:shadow-md transition-all group">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-teal-600 text-white font-black text-xs flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                  Step 2
+                </div>
+                <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">
+                  Pilih Gejala
+                </span>
+              </div>
+              <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <Sliders className="w-4 h-4 text-teal-600 shrink-0" />
+                <span>Pilih Kondisi yang Dialami</span>
+              </h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Pada daftar indikator gejala (G01–G13), klik tombol tingkat keyakinan (misal:{' '}
+                <em>Cukup Yakin, Yakin,</em> atau <em>Pasti Mengalami</em>) sesuai kondisi tubuh yang
+                Anda rasakan.
+              </p>
+              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1">
+                <Sliders className="w-3 h-3 text-teal-500 shrink-0" />
+                <span>Pilih beberapa gejala untuk akurasi tinggi</span>
+              </div>
+            </div>
+
+            {/* Langkah 3 */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative space-y-3 hover:border-indigo-300 hover:shadow-md transition-all group">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white font-black text-xs flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                  Step 3
+                </div>
+                <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
+                  Hasil Otomatis
+                </span>
+              </div>
+              <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <Calculator className="w-4 h-4 text-indigo-600 shrink-0" />
+                <span>Lihat Hasil Deteksi &amp; Skor Keyakinan</span>
+              </h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Aplikasi langsung memproses data secara real-time. Periksa kategori risiko
+                (P01/P02/P03), persentase kepastian Certainty Factor, dan kemiripan kasus rujukan
+                (CBR).
+              </p>
+              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1">
+                <Activity className="w-3 h-3 text-indigo-500 shrink-0" />
+                <span>Buka tab rincian untuk melihat rumus hitung</span>
+              </div>
+            </div>
+
+            {/* Langkah 4 */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative space-y-3 hover:border-rose-300 hover:shadow-md transition-all group">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-rose-600 text-white font-black text-xs flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+                  Step 4
+                </div>
+                <span className="text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md">
+                  Tindakan
+                </span>
+              </div>
+              <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <HeartHandshake className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>Ikuti Saran Gizi &amp; Simpan Rekam Medis</span>
+              </h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Baca anjuran asupan gizi serta rujukan dokter yang direkomendasikan. Klik tombol{' '}
+                <strong>&quot;Simpan ke Rekam Medis&quot;</strong> untuk menyimpan hasil konsultasi
+                ke Dashboard.
+              </p>
+              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3 text-rose-500 shrink-0" />
+                <span>Data tersimpan otomatis di riwayat pasien</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Baris Bantuan Ringkas di Bawah Tutorial */}
+          <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center space-x-3 text-xs text-emerald-950">
+              <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <HelpCircle className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="font-bold block">Ingin Mencoba Langsung?</span>
+                <span className="text-emerald-700">
+                  Formulir skrining telah dilengkapi data bawaan sehingga Anda dapat langsung menguji
+                  cara kerja aplikasi ini.
+                </span>
+              </div>
+            </div>
+            <Link
+              href="/skrining"
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shrink-0 transition-transform active:scale-95 flex items-center space-x-1.5 shadow-sm"
+            >
+              <Stethoscope className="w-3.5 h-3.5" />
+              <span>Buka Form Skrining Sekarang</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Fitur Utama & Kategori Risiko */}
+      <section className="py-14 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="text-center space-y-2 max-w-2xl mx-auto">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
+              Klasifikasi Tingkat Risiko
+            </span>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+              Kategori Deteksi Dini Stunting Intrauterin
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-2xl border border-rose-200 bg-rose-50/40 space-y-3">
+              <div className="flex items-center space-x-2 text-rose-700 font-bold text-xs uppercase tracking-wider">
+                <ShieldAlert className="w-5 h-5 text-rose-600" />
+                <span>P01 • Risiko Tinggi</span>
+              </div>
+              <h3 className="text-base font-bold text-rose-950">
+                Indikasi KEK Komplikasi &amp; Anemia
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Ditandai dengan LiLA &lt; 23,5 cm bersamaan dengan anemia sedang-berat atau
+                pertambahan berat badan tidak memadai. Memerlukan intervensi dokter spesialis dan PMT
+                intensif.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-amber-200 bg-amber-50/40 space-y-3">
+              <div className="flex items-center space-x-2 text-amber-800 font-bold text-xs uppercase tracking-wider">
+                <AlertTriangle className="w-5 h-5 text-amber-600" />
+                <span>P02 • Risiko Sedang</span>
+              </div>
+              <h3 className="text-base font-bold text-amber-950">
+                Anemia Ringan atau Usia Berisiko
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Kondisi maternal dengan salah satu indikator abnormal seperti kadar Hb 9-10,9 g/dL,
+                ketidakpatuhan TTD, atau jarak kehamilan terlalu dekat.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-emerald-200 bg-emerald-50/40 space-y-3">
+              <div className="flex items-center space-x-2 text-emerald-800 font-bold text-xs uppercase tracking-wider">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                <span>P03 • Pertumbuhan Optimal</span>
+              </div>
+              <h3 className="text-base font-bold text-emerald-950">Fisiologis Normal Maternal</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Parameter LiLA normal (≥ 23,5 cm), Hb normal (≥ 11 g/dL), dan kurva berat badan
+                berada dalam rentang pita hijau ideal standar Buku KIA.
+              </p>
+            </div>
+          </div>
+
+          {/* Call to action bawah */}
+          <div className="bg-gradient-to-r from-emerald-900 to-teal-900 rounded-3xl p-8 text-white text-center sm:text-left flex flex-col sm:flex-row justify-between items-center gap-6 shadow-xl">
+            <div>
+              <h3 className="text-lg sm:text-xl font-bold">
+                Siap Mencoba Skrining Kesehatan Ibu Hamil?
+              </h3>
+              <p className="text-xs sm:text-sm text-emerald-200 mt-1">
+                Hanya membutuhkan waktu 2 menit untuk mendapatkan hasil diagnosis pakar dan
+                rekomendasi nutrisi.
+              </p>
+            </div>
+            <Link
+              href="/skrining"
+              className="px-6 py-3 bg-white text-emerald-950 font-bold rounded-xl text-xs sm:text-sm shadow-md hover:bg-emerald-50 shrink-0 transition-transform active:scale-95 flex items-center space-x-2"
+            >
+              <Stethoscope className="w-4 h-4 text-emerald-700" />
+              <span>Buka Menu Skrining</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
