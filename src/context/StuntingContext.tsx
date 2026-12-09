@@ -30,6 +30,7 @@ interface RegisterPayload {
   namaIbu: string;
   umur: string | number;
   anakKe: string | number;
+  role?: string;
   email: string;
   password: string;
 }

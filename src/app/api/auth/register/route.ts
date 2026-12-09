@@ -9,9 +9,11 @@ export async function POST(request: Request) {
     const body = await request.json();
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
-    const namaFinal = String(body.namaIbu || '').trim() || 'Ibu Hamil Baru';
-    const umurFinal = Number(body.umur) || 24;
+    const namaFinal = String(body.namaIbu || '').trim() || 'Pengguna Baru';
+    const umurFinal = Number(body.umur) || 25;
     const anakKeFinal = Number(body.anakKe) || 1;
+    const roleFinal =
+      body.role === 'Petugas KIA Puskesmas' ? 'Petugas KIA Puskesmas' : 'Ibu Hamil (Pasien)';
 
     if (!email || !password) {
       return Response.json(
@@ -46,7 +48,7 @@ export async function POST(request: Request) {
       email,
       passwordHash: hashPassword(password),
       nama: namaFinal,
-      role: 'Ibu Hamil (Pasien)',
+      role: roleFinal,
       umur: umurFinal,
       anakKe: anakKeFinal,
       instansi: 'Puskesmas Sleman - Unit KIA',
