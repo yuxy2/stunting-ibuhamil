@@ -1,5 +1,6 @@
 import { connection } from 'next/server';
 import { getDatabase } from '@/lib/mongodb';
+import { isStaffRole } from '@/lib/roles';
 import { ensureDatabaseSeeded } from '@/lib/seed';
 import { getSessionUser } from '@/lib/session';
 import { PatientRecord } from '@/types/stunting';
@@ -18,9 +19,17 @@ export async function GET() {
   try {
     await ensureDatabaseSeeded();
     const db = await getDatabase();
+
+    // Hak Akses:
+    // - Petugas KIA Puskesmas: Melihat seluruh rekam medis pasien di Puskesmas
+    // - Ibu Hamil (Pasien): HANYA melihat riwayat pemeriksaan miliknya sendiri
+    const filter = isStaffRole(session.user.role)
+      ? {}
+      : { ownerEmail: session.email };
+
     const patients = await db
       .collection<PatientRecord>('patients')
-      .find({}, { projection: { _id: 0 } })
+      .find(filter, { projection: { _id: 0 } })
       .sort({ createdAt: -1, id: -1 })
       .toArray();
 
@@ -61,11 +70,17 @@ export async function POST(request: Request) {
 
     const nextId = `PAS-${String(maxNum + 1).padStart(3, '0')}`;
     const now = new Date();
+    const staffCaller = isStaffRole(session.user.role);
+
+    // Jika yang menyimpan adalah Ibu Hamil (Pasien), pastikan nama tercatat sesuai akun atau inputnya & terkait ke emailnya
+    const namaPasien = staffCaller
+      ? String(body.nama || '').trim() || 'Ibu Hamil Anonim'
+      : String(body.nama || '').trim() || session.user.nama;
 
     const newRecord: PatientRecord = {
       id: nextId,
-      nama: String(body.nama || '').trim() || 'Ibu Hamil Anonim',
-      usia: Number(body.usia) || 24,
+      nama: namaPasien,
+      usia: Number(body.usia) || session.user.umur || 24,
       usiaKehamilan: Number(body.usiaKehamilan) || 12,
       beratBadan: body.beratBadan !== undefined ? Number(body.beratBadan) : undefined,
       tinggiBadan: body.tinggiBadan !== undefined ? Number(body.tinggiBadan) : undefined,
@@ -78,6 +93,8 @@ export async function POST(request: Request) {
       cbrSimilarity: body.cbrSimilarity ? String(body.cbrSimilarity) : undefined,
       kasusRujukanId: body.kasusRujukanId ? String(body.kasusRujukanId) : undefined,
       solusi: body.solusi ? String(body.solusi) : undefined,
+      ownerEmail: session.email,
+      recordedBy: session.user.nama,
       tanggal: now.toISOString().split('T')[0],
       createdAt: now.toISOString(),
     };

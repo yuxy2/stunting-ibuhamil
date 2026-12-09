@@ -16,7 +16,6 @@ import {
   LogIn,
   Mail,
   ShieldCheck,
-  Stethoscope,
   User,
   UserPlus,
 } from 'lucide-react';
@@ -44,7 +43,6 @@ function LoginFormContent() {
   const [errorMsg, setErrorMsg] = useState<string>('');
 
   const [authForm, setAuthForm] = useState({
-    role: 'Ibu Hamil (Pasien)' as 'Ibu Hamil (Pasien)' | 'Petugas KIA Puskesmas',
     namaIbu: '',
     umur: '',
     anakKe: '1',
@@ -52,8 +50,6 @@ function LoginFormContent() {
     password: '',
     rememberMe: true,
   });
-
-  const isMotherRole = authForm.role === 'Ibu Hamil (Pasien)';
 
   const handleAuthSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -72,9 +68,8 @@ function LoginFormContent() {
       } else {
         const result = await registerUser({
           namaIbu: authForm.namaIbu,
-          umur: isMotherRole ? authForm.umur : 28,
-          anakKe: isMotherRole ? authForm.anakKe : 1,
-          role: authForm.role,
+          umur: authForm.umur,
+          anakKe: authForm.anakKe,
           email: authForm.email,
           password: authForm.password,
         });
@@ -84,20 +79,16 @@ function LoginFormContent() {
           return;
         }
 
-        if (isMotherRole) {
-          setPasien((prev) => ({
-            ...prev,
-            nama: result.user!.nama,
-            usia: result.user!.umur,
-          }));
-        }
+        setPasien((prev) => ({
+          ...prev,
+          nama: result.user!.nama,
+          usia: result.user!.umur,
+        }));
 
         triggerNotification(
-          `Akun berhasil dibuat! Selamat datang ${result.user.nama}.`
+          `Akun Ibu Hamil berhasil dibuat! Selamat datang Ibu ${result.user.nama}.`
         );
-        router.push(
-          getSafeNextPath(nextParam, isMotherRole ? '/skrining' : '/dashboard')
-        );
+        router.push(getSafeNextPath(nextParam, '/skrining'));
       }
     } finally {
       setIsSubmitting(false);
@@ -122,7 +113,7 @@ function LoginFormContent() {
             <h2 className="text-lg font-bold text-white pt-2">Kawal Generasi Bebas Stunting</h2>
             <p className="text-xs text-slate-400 max-w-xs leading-relaxed">
               Cukup siapkan catatan Buku KIA Anda. Sistem otomatis mendeteksi risiko gizi kehamilan
-              dalam hitungan detik.
+              secara pribadi dan aman.
             </p>
           </div>
         </div>
@@ -151,13 +142,11 @@ function LoginFormContent() {
             <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-xs flex items-start gap-2">
               <Info className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               <span>
-                Silakan masuk atau buat akun singkat terlebih dahulu untuk membuka{' '}
+                Silakan masuk atau daftar akun Ibu Hamil terlebih dahulu untuk membuka{' '}
                 <strong>
                   {nextParam.includes('skrining')
-                    ? 'Formulir Skrining Ibu Hamil'
-                    : nextParam.includes('pengetahuan')
-                    ? 'Basis Pengetahuan'
-                    : 'Dashboard Rekam Medis'}
+                    ? 'Formulir Skrining Kehamilan'
+                    : 'Riwayat Pemeriksaan'}
                 </strong>
                 .
               </span>
@@ -183,7 +172,7 @@ function LoginFormContent() {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Masuk (Login)
+              Masuk (Ibu Hamil / Petugas)
             </button>
             <button
               type="button"
@@ -199,7 +188,7 @@ function LoginFormContent() {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Daftar Akun Baru
+              Daftar Akun Ibu Hamil
             </button>
           </div>
 
@@ -216,53 +205,9 @@ function LoginFormContent() {
           <form onSubmit={handleAuthSubmit} className="space-y-3.5 text-xs">
             {authMode === 'register' && (
               <>
-                {/* Pilihan Peran Pengguna yang Jelas tanpa Membingungkan */}
-                <div>
-                  <span className="block text-slate-300 font-medium mb-1.5">
-                    Daftar Sebagai:
-                  </span>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setAuthForm({ ...authForm, role: 'Ibu Hamil (Pasien)' })}
-                      className={`p-2.5 rounded-xl border text-left flex items-center gap-2 transition-all cursor-pointer ${
-                        isMotherRole
-                          ? 'bg-emerald-600/20 border-emerald-400 text-white font-bold'
-                          : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      <Baby className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <div>
-                        <span className="block leading-tight">Ibu Hamil</span>
-                        <span className="text-[10px] font-normal text-slate-400">
-                          Cek mandiri
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setAuthForm({ ...authForm, role: 'Petugas KIA Puskesmas' })}
-                      className={`p-2.5 rounded-xl border text-left flex items-center gap-2 transition-all cursor-pointer ${
-                        !isMotherRole
-                          ? 'bg-emerald-600/20 border-emerald-400 text-white font-bold'
-                          : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      <Stethoscope className="w-4 h-4 text-teal-400 shrink-0" />
-                      <div>
-                        <span className="block leading-tight">Petugas KIA</span>
-                        <span className="text-[10px] font-normal text-slate-400">
-                          Bidan / Nakes
-                        </span>
-                      </div>
-                    </button>
-                  </div>
-                </div>
-
                 <div>
                   <label htmlFor="auth-nama" className="block text-slate-300 font-medium mb-1">
-                    {isMotherRole ? 'Nama Lengkap Ibu Hamil' : 'Nama Lengkap Petugas / Bidan'}
+                    Nama Lengkap Ibu Hamil
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -271,11 +216,7 @@ function LoginFormContent() {
                       type="text"
                       required
                       autoComplete="name"
-                      placeholder={
-                        isMotherRole
-                          ? 'contoh: Ny. Siti Rahmawati'
-                          : 'contoh: Bidan Dewi, A.Md.Keb'
-                      }
+                      placeholder="contoh: Ny. Siti Rahmawati"
                       value={authForm.namaIbu}
                       onChange={(e) => setAuthForm({ ...authForm, namaIbu: e.target.value })}
                       className="w-full h-10 bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -283,53 +224,48 @@ function LoginFormContent() {
                   </div>
                 </div>
 
-                {isMotherRole && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label htmlFor="auth-umur" className="block text-slate-300 font-medium mb-1">
-                        Umur Ibu (Tahun)
-                      </label>
-                      <div className="relative">
-                        <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                        <input
-                          id="auth-umur"
-                          type="number"
-                          required
-                          min="14"
-                          max="55"
-                          placeholder="contoh: 25"
-                          value={authForm.umur}
-                          onChange={(e) => setAuthForm({ ...authForm, umur: e.target.value })}
-                          className="w-full h-10 bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="auth-gravida"
-                        className="block text-slate-300 font-medium mb-1"
-                      >
-                        Kehamilan Ke-
-                      </label>
-                      <div className="relative">
-                        <Baby className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                        <select
-                          id="auth-gravida"
-                          value={authForm.anakKe}
-                          onChange={(e) => setAuthForm({ ...authForm, anakKe: e.target.value })}
-                          className="w-full h-10 bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                        >
-                          <option value="1">Anak ke-1 (Pertama)</option>
-                          <option value="2">Anak ke-2</option>
-                          <option value="3">Anak ke-3</option>
-                          <option value="4">Anak ke-4</option>
-                          <option value="5">Anak ke-5 atau lebih</option>
-                        </select>
-                      </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="auth-umur" className="block text-slate-300 font-medium mb-1">
+                      Umur Ibu (Tahun)
+                    </label>
+                    <div className="relative">
+                      <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <input
+                        id="auth-umur"
+                        type="number"
+                        required
+                        min="14"
+                        max="55"
+                        placeholder="contoh: 25"
+                        value={authForm.umur}
+                        onChange={(e) => setAuthForm({ ...authForm, umur: e.target.value })}
+                        className="w-full h-10 bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
                     </div>
                   </div>
-                )}
+
+                  <div>
+                    <label htmlFor="auth-gravida" className="block text-slate-300 font-medium mb-1">
+                      Kehamilan Ke-
+                    </label>
+                    <div className="relative">
+                      <Baby className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <select
+                        id="auth-gravida"
+                        value={authForm.anakKe}
+                        onChange={(e) => setAuthForm({ ...authForm, anakKe: e.target.value })}
+                        className="w-full h-10 bg-slate-800/70 border border-slate-700 rounded-xl pl-9 pr-3 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      >
+                        <option value="1">Anak ke-1 (Pertama)</option>
+                        <option value="2">Anak ke-2</option>
+                        <option value="3">Anak ke-3</option>
+                        <option value="4">Anak ke-4</option>
+                        <option value="5">Anak ke-5 atau lebih</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
 
@@ -398,10 +334,12 @@ function LoginFormContent() {
                 type="button"
                 className="text-emerald-400 cursor-pointer hover:underline"
                 onClick={() =>
-                  triggerNotification('Silakan hubungi Bidan/Petugas Posyandu untuk bantuan akun.')
+                  triggerNotification(
+                    'Petugas KIA dibuatkan akun oleh Admin Puskesmas. Ibu Hamil dapat mendaftar mandiri.'
+                  )
                 }
               >
-                Lupa kata sandi?
+                Info akun petugas?
               </button>
             </div>
 
@@ -422,7 +360,7 @@ function LoginFormContent() {
                   ? 'Memproses...'
                   : authMode === 'login'
                   ? 'Masuk Sekarang'
-                  : 'Daftar & Lanjutkan'}
+                  : 'Daftar Akun Ibu Hamil'}
               </span>
             </button>
           </form>
@@ -432,7 +370,7 @@ function LoginFormContent() {
             <span>
               {authMode === 'login' ? (
                 <>
-                  Belum punya akun?{' '}
+                  Ibu hamil belum punya akun?{' '}
                   <button
                     type="button"
                     onClick={() => {
@@ -446,7 +384,7 @@ function LoginFormContent() {
                 </>
               ) : (
                 <>
-                  Sudah punya akun?{' '}
+                  Sudah punya akun atau Petugas KIA?{' '}
                   <button
                     type="button"
                     onClick={() => {

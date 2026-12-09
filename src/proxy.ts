@@ -3,6 +3,10 @@ import type { NextRequest } from 'next/server';
 
 const SESSION_COOKIE_NAME = 'sp_stunting_session';
 
+interface VerifiedSessionInfo {
+  role: string;
+}
+
 function base64UrlToUint8Array(base64Url: string): Uint8Array {
   const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
   const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
@@ -35,15 +39,26 @@ async function getHmacSecretString(): Promise<string> {
     .join('');
 }
 
-async function hasValidSession(request: NextRequest): Promise<boolean> {
+function isStaffRoleString(role?: string): boolean {
+  if (!role) return false;
+  const norm = role.toLowerCase();
+  return (
+    norm.includes('petugas') ||
+    norm.includes('admin') ||
+    norm.includes('bidan') ||
+    norm.includes('pakar')
+  );
+}
+
+async function getVerifiedSession(request: NextRequest): Promise<VerifiedSessionInfo | null> {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-  if (!token) return false;
+  if (!token) return null;
 
   const parts = token.split('.');
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2) return null;
 
   const [payloadB64, sigB64] = parts;
-  if (!payloadB64 || !sigB64) return false;
+  if (!payloadB64 || !sigB64) return null;
 
   try {
     const encoder = new TextEncoder();
@@ -64,37 +79,45 @@ async function hasValidSession(request: NextRequest): Promise<boolean> {
       encoder.encode(payloadB64)
     );
 
-    if (!isValidSig) return false;
+    if (!isValidSig) return null;
 
     const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(payloadB64));
-    const parsed = JSON.parse(payloadJson) as { exp?: number; user?: unknown };
+    const parsed = JSON.parse(payloadJson) as {
+      exp?: number;
+      user?: { role?: string };
+    };
 
-    if (!parsed || !parsed.user || typeof parsed.exp !== 'number') return false;
-    if (Date.now() > parsed.exp) return false;
+    if (!parsed || !parsed.user || typeof parsed.exp !== 'number') return null;
+    if (Date.now() > parsed.exp) return null;
 
-    return true;
+    return { role: parsed.user.role || '' };
   } catch {
-    return false;
+    return null;
   }
 }
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const authenticated = await hasValidSession(request);
+  const session = await getVerifiedSession(request);
 
   // Jika sudah login lalu membuka halaman /login, langsung arahkan ke /dashboard
   if (pathname === '/login') {
-    if (authenticated) {
+    if (session) {
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
     return NextResponse.next();
   }
 
-  // Proteksi penuh halaman fitur internal (/skrining, /dashboard, /pengetahuan)
-  if (!authenticated) {
+  // Belum login: wajib login dulu untuk membuka /dashboard, /skrining, atau /pengetahuan
+  if (!session) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(loginUrl);
+  }
+
+  // Halaman /pengetahuan (Basis Aturan & Bobot Pakar) KHUSUS untuk Petugas KIA / Pakar
+  if (pathname.startsWith('/pengetahuan') && !isStaffRoleString(session.role)) {
+    return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
   return NextResponse.next();

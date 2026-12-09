@@ -77,6 +77,8 @@ export interface PatientRecord {
   cbrSimilarity?: string;
   kasusRujukanId?: string;
   solusi?: string;
+  ownerEmail?: string;
+  recordedBy?: string;
   tanggal: string;
   createdAt?: string;
 }

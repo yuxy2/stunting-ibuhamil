@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { getDatabase } from '@/lib/mongodb';
+import { isStaffRole } from '@/lib/roles';
 import { getSessionUser } from '@/lib/session';
 import { PatientRecord } from '@/types/stunting';
 
@@ -9,6 +10,17 @@ export async function DELETE(_req: NextRequest, ctx: RouteContext<'/api/patients
     return Response.json(
       { ok: false, message: 'Akses ditolak. Silakan login terlebih dahulu.' },
       { status: 401 }
+    );
+  }
+
+  // Hanya Petugas KIA Puskesmas yang berhak menghapus arsip rekam medis
+  if (!isStaffRole(session.user.role)) {
+    return Response.json(
+      {
+        ok: false,
+        message: 'Akses ditolak. Hanya Petugas KIA yang berwenang menghapus arsip rekam medis.',
+      },
+      { status: 403 }
     );
   }
 

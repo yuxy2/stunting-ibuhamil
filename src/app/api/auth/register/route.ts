@@ -1,7 +1,8 @@
 import { getDatabase } from '@/lib/mongodb';
 import { hashPassword } from '@/lib/password';
+import { isStaffRole, ROLES } from '@/lib/roles';
 import { ensureDatabaseSeeded, UserDocument } from '@/lib/seed';
-import { setSessionCookie } from '@/lib/session';
+import { getSessionUser, setSessionCookie } from '@/lib/session';
 import { CurrentUser } from '@/types/stunting';
 
 export async function POST(request: Request) {
@@ -9,11 +10,17 @@ export async function POST(request: Request) {
     const body = await request.json();
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
-    const namaFinal = String(body.namaIbu || '').trim() || 'Pengguna Baru';
+    const namaFinal = String(body.namaIbu || '').trim() || 'Ibu Hamil';
     const umurFinal = Number(body.umur) || 25;
     const anakKeFinal = Number(body.anakKe) || 1;
-    const roleFinal =
-      body.role === 'Petugas KIA Puskesmas' ? 'Petugas KIA Puskesmas' : 'Ibu Hamil (Pasien)';
+
+    // Cek apakah pemanggil adalah Petugas KIA yang sedang login dan mendaftarkan rekan petugas baru
+    const callerSession = await getSessionUser();
+    const callerIsStaff = isStaffRole(callerSession?.user.role);
+    const createStaffAccount = Boolean(body.createAsStaff && callerIsStaff);
+
+    // Pendaftaran publik SELALU dikunci ke role Ibu Hamil (Pasien) demi mencegah eskalasi hak akses
+    const roleFinal = createStaffAccount ? ROLES.PETUGAS : ROLES.PASIEN;
 
     if (!email || !password) {
       return Response.json(
@@ -38,7 +45,7 @@ export async function POST(request: Request) {
       return Response.json(
         {
           ok: false,
-          message: 'Email / No. WhatsApp tersebut sudah terdaftar. Silakan masuk (Login).',
+          message: 'Email / No. WhatsApp tersebut sudah terdaftar. Silakan gunakan akun lain.',
         },
         { status: 409 }
       );
@@ -65,7 +72,10 @@ export async function POST(request: Request) {
       instansi: newUserDoc.instansi,
     };
 
-    await setSessionCookie(email, user);
+    // Jika Petugas KIA sedang membuatkan akun rekan petugas dari Dashboard, jangan timpa cookie sesi adminnya
+    if (!createStaffAccount) {
+      await setSessionCookie(email, user);
+    }
 
     return Response.json({ ok: true, user }, { status: 201 });
   } catch (error) {

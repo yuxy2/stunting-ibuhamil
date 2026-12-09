@@ -7,18 +7,29 @@ import { useStunting } from '@/context/StuntingContext';
 
 export default function PengetahuanPage() {
   const router = useRouter();
-  const { isAuthenticated, authReady, gejalaList, caseList, dbConnected, triggerNotification } =
-    useStunting();
+  const {
+    isAuthenticated,
+    isStaff,
+    authReady,
+    gejalaList,
+    caseList,
+    dbConnected,
+    triggerNotification,
+  } = useStunting();
 
   const [query, setQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
 
   useEffect(() => {
-    if (authReady && !isAuthenticated) {
+    if (!authReady) return;
+    if (!isAuthenticated) {
       triggerNotification('Silakan login terlebih dahulu untuk mengakses Basis Pengetahuan.');
       router.replace('/login?next=/pengetahuan');
+    } else if (!isStaff) {
+      triggerNotification('Halaman Basis Pengetahuan hanya dapat diakses oleh Petugas KIA.');
+      router.replace('/dashboard');
     }
-  }, [authReady, isAuthenticated, router, triggerNotification]);
+  }, [authReady, isAuthenticated, isStaff, router, triggerNotification]);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(gejalaList.map((g) => g.kategori)));
@@ -50,7 +61,7 @@ export default function PengetahuanPage() {
     );
   }, [caseList, query]);
 
-  if (!authReady || !isAuthenticated) {
+  if (!authReady || !isAuthenticated || !isStaff) {
     return (
       <main className="flex-1 flex items-center justify-center px-4 py-16">
         <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm text-center max-w-sm w-full space-y-3">

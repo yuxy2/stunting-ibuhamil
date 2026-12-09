@@ -16,6 +16,7 @@ import {
   SAMPLE_DEMO_PASIEN,
   SAMPLE_DEMO_USER_CF,
 } from '@/data/knowledge-base';
+import { isStaffRole } from '@/lib/roles';
 import {
   CurrentUser,
   Gejala,
@@ -43,6 +44,7 @@ interface AuthResult {
 
 interface StuntingContextValue {
   isAuthenticated: boolean;
+  isStaff: boolean;
   authReady: boolean;
   currentUser: CurrentUser;
   patientsList: PatientRecord[];
@@ -341,10 +343,13 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
     setUserCF(DEFAULT_USER_CF);
   }, []);
 
+  const isStaff = isAuthenticated && isStaffRole(currentUser.role);
+
   return (
     <StuntingContext.Provider
       value={{
         isAuthenticated,
+        isStaff,
         authReady,
         currentUser,
         patientsList,

@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Activity,
+  AlertCircle,
   AlertTriangle,
+  ArrowRight,
   BookOpen,
   CheckCircle2,
   ClipboardList,
@@ -18,9 +20,11 @@ import {
   Printer,
   RefreshCw,
   Search,
+  Shield,
   ShieldAlert,
   Stethoscope,
   Trash2,
+  UserPlus,
   X,
 } from 'lucide-react';
 import PregnantMotherIllustration from '@/components/PregnantMotherIllustration';
@@ -31,6 +35,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const {
     isAuthenticated,
+    isStaff,
     authReady,
     currentUser,
     patientsList,
@@ -48,22 +53,30 @@ export default function DashboardPage() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  // Modal Tambah Akun Petugas KIA (khusus Petugas KIA)
+  const [showAddStaffModal, setShowAddStaffModal] = useState<boolean>(false);
+  const [staffForm, setStaffForm] = useState({ nama: '', email: '', password: '' });
+  const [staffSubmitting, setStaffSubmitting] = useState<boolean>(false);
+  const [staffError, setStaffError] = useState<string>('');
+
   useEffect(() => {
     if (authReady && !isAuthenticated) {
-      triggerNotification('Silakan login terlebih dahulu untuk mengakses Dashboard Rekam Medis.');
+      triggerNotification('Silakan login terlebih dahulu untuk mengakses halaman ini.');
       router.replace('/login?next=/dashboard');
     }
   }, [authReady, isAuthenticated, router, triggerNotification]);
 
-  // Tutup modal dengan tombol Escape untuk aksesibilitas keyboard
   useEffect(() => {
-    if (!selectedPatient) return;
+    if (!selectedPatient && !showAddStaffModal) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedPatient(null);
+      if (e.key === 'Escape') {
+        setSelectedPatient(null);
+        setShowAddStaffModal(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedPatient]);
+  }, [selectedPatient, showAddStaffModal]);
 
   const filteredPatients = useMemo(() => {
     return patientsList.filter((p) => {
@@ -103,6 +116,7 @@ export default function DashboardPage() {
   };
 
   const handleDelete = async (id: string, nama: string) => {
+    if (!isStaff) return;
     setDeletingId(id);
     const ok = await deleteMedicalRecord(id);
     setDeletingId(null);
@@ -114,6 +128,36 @@ export default function DashboardPage() {
       triggerNotification(`Rekam medis ${id} (${nama}) telah dihapus.`);
     } else {
       triggerNotification(`Gagal menghapus rekam medis ${id}.`);
+    }
+  };
+
+  const handleCreateStaff = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setStaffError('');
+    setStaffSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          namaIbu: staffForm.nama,
+          email: staffForm.email,
+          password: staffForm.password,
+          createAsStaff: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setStaffError(data.message || 'Gagal menambahkan akun petugas.');
+        return;
+      }
+      setShowAddStaffModal(false);
+      setStaffForm({ nama: '', email: '', password: '' });
+      triggerNotification(`Akun Petugas KIA untuk ${data.user.nama} berhasil ditambahkan!`);
+    } catch {
+      setStaffError('Gagal menghubungi server.');
+    } finally {
+      setStaffSubmitting(false);
     }
   };
 
@@ -132,28 +176,40 @@ export default function DashboardPage() {
             {!authReady ? 'Memverifikasi Sesi Keamanan...' : 'Akses Terbatas'}
           </h2>
           <p className="text-xs text-slate-500">
-            Halaman rekam medis hanya dapat diakses oleh pengguna yang telah masuk ke sistem.
+            Halaman ini hanya dapat diakses oleh pengguna yang telah masuk ke sistem.
           </p>
         </div>
       </main>
     );
   }
 
+  const latestOwnRecord = !isStaff && patientsList.length > 0 ? patientsList[0] : null;
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
-      {/* Welcome Banner dengan Aksi Utama Jelas */}
+      {/* Banner Sesuai Role Pengguna */}
       <div className="bg-gradient-to-r from-emerald-900 via-teal-800 to-emerald-800 rounded-3xl p-6 sm:p-7 text-white shadow-lg relative overflow-hidden flex flex-col md:flex-row justify-between items-center gap-6">
         <div className="z-10 max-w-xl text-center md:text-left">
           <span className="text-[11px] font-bold bg-white/20 text-emerald-100 px-3 py-1 rounded-full uppercase tracking-wider inline-flex items-center gap-1.5 mb-3 border border-white/10">
-            <Heart className="w-3.5 h-3.5 text-rose-300 fill-rose-300 animate-pulse" />
-            Puskesmas Sleman • Program 1.000 Hari Pertama Kehidupan
+            {isStaff ? (
+              <>
+                <Shield className="w-3.5 h-3.5 text-emerald-300" />
+                <span>Portal Resmi Petugas KIA • Puskesmas Sleman</span>
+              </>
+            ) : (
+              <>
+                <Heart className="w-3.5 h-3.5 text-rose-300 fill-rose-300 animate-pulse" />
+                <span>Portal Kesehatan Kehamilan Pribadi • 1.000 HPK</span>
+              </>
+            )}
           </span>
           <h1 className="text-xl sm:text-2xl font-black tracking-tight leading-snug">
             Halo, {currentUser.nama}
           </h1>
           <p className="text-xs sm:text-sm text-emerald-100/90 mt-1.5 leading-relaxed">
-            Pantau riwayat pemeriksaan kehamilan atau mulai skrining baru dalam 3 langkah mudah.
-            Klik salah satu baris pasien di bawah untuk membaca detail rekomendasi gizinya.
+            {isStaff
+              ? 'Anda memiliki akses penuh Petugas KIA untuk memantau seluruh rekam medis pasien, mengelola arsip Puskesmas, serta meninjau basis aturan pakar.'
+              : 'Pantau riwayat pemeriksaan kehamilan pribadi Ibu secara aman. Data pemeriksaan Ibu bersifat rahasia dan tidak dapat dilihat oleh pasien lain.'}
           </p>
 
           <div className="mt-5 flex flex-wrap gap-2.5 justify-center md:justify-start print:hidden">
@@ -162,15 +218,32 @@ export default function DashboardPage() {
               className="h-11 px-5 bg-white text-emerald-950 font-bold rounded-xl text-xs sm:text-sm shadow-md hover:bg-emerald-50 flex items-center justify-center space-x-2 transition-transform active:scale-95"
             >
               <Stethoscope className="w-4 h-4 text-emerald-700" />
-              <span>Mulai Skrining Baru</span>
+              <span>{isStaff ? 'Skrining Pasien Baru' : 'Cek Kehamilan Sekarang'}</span>
             </Link>
-            <Link
-              href="/pengetahuan"
-              className="h-11 px-4 bg-emerald-800/80 hover:bg-emerald-700/80 text-white font-semibold rounded-xl text-xs sm:text-sm border border-white/15 flex items-center justify-center space-x-1.5 transition-colors"
-            >
-              <BookOpen className="w-4 h-4 text-emerald-300" />
-              <span>Lihat Basis Pengetahuan</span>
-            </Link>
+
+            {isStaff && (
+              <>
+                <Link
+                  href="/pengetahuan"
+                  className="h-11 px-4 bg-emerald-800/80 hover:bg-emerald-700/80 text-white font-semibold rounded-xl text-xs sm:text-sm border border-white/15 flex items-center justify-center space-x-1.5 transition-colors"
+                >
+                  <BookOpen className="w-4 h-4 text-emerald-300" />
+                  <span>Basis Pengetahuan</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStaffError('');
+                    setShowAddStaffModal(true);
+                  }}
+                  className="h-11 px-4 bg-teal-950/60 hover:bg-teal-950/90 text-emerald-200 font-semibold rounded-xl text-xs sm:text-sm border border-emerald-400/30 flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
+                >
+                  <UserPlus className="w-4 h-4 text-emerald-300" />
+                  <span>+ Tambah Petugas KIA</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -181,349 +254,398 @@ export default function DashboardPage() {
         <div className="absolute right-0 bottom-0 translate-x-12 translate-y-12 w-72 h-72 bg-emerald-400/10 rounded-full blur-3xl pointer-events-none"></div>
       </div>
 
-      {/* Kartu Metrik Ringkas (KPI) — Bisa Diklik Langsung untuk Memfilter Tabel! */}
-      <div className="space-y-2.5">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <button
-            type="button"
-            onClick={() => setKategoriFilter('ALL')}
-            className={`bg-white p-4 rounded-2xl border text-left shadow-xs flex items-center space-x-3.5 transition-all cursor-pointer ${
-              kategoriFilter === 'ALL'
-                ? 'border-blue-500 ring-2 ring-blue-500/15'
-                : 'border-slate-200/80 hover:border-blue-300'
-            }`}
-          >
-            <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <ClipboardList className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-[11px] font-semibold text-slate-500 uppercase block">
-                Semua Data
-              </span>
-              <span className="text-xl font-black text-slate-900">{stats.total} Bumil</span>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setKategoriFilter(kategoriFilter === 'Tinggi' ? 'ALL' : 'Tinggi')}
-            className={`bg-white p-4 rounded-2xl border text-left shadow-xs flex items-center space-x-3.5 transition-all cursor-pointer ${
-              kategoriFilter === 'Tinggi'
-                ? 'border-rose-500 ring-2 ring-rose-500/15'
-                : 'border-slate-200/80 hover:border-rose-300'
-            }`}
-          >
-            <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-[11px] font-semibold text-slate-500 uppercase block">
-                Risiko Tinggi
-              </span>
-              <span className="text-xl font-black text-rose-600">{stats.tinggi} Kasus</span>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setKategoriFilter(kategoriFilter === 'Sedang' ? 'ALL' : 'Sedang')}
-            className={`bg-white p-4 rounded-2xl border text-left shadow-xs flex items-center space-x-3.5 transition-all cursor-pointer ${
-              kategoriFilter === 'Sedang'
-                ? 'border-amber-500 ring-2 ring-amber-500/15'
-                : 'border-slate-200/80 hover:border-amber-300'
-            }`}
-          >
-            <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-[11px] font-semibold text-slate-500 uppercase block">
-                Risiko Sedang
-              </span>
-              <span className="text-xl font-black text-amber-600">{stats.sedang} Kasus</span>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setKategoriFilter(kategoriFilter === 'Rendah' ? 'ALL' : 'Rendah')}
-            className={`bg-white p-4 rounded-2xl border text-left shadow-xs flex items-center space-x-3.5 transition-all cursor-pointer ${
-              kategoriFilter === 'Rendah'
-                ? 'border-emerald-500 ring-2 ring-emerald-500/15'
-                : 'border-slate-200/80 hover:border-emerald-300'
-            }`}
-          >
-            <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-[11px] font-semibold text-slate-500 uppercase block">
-                Kondisi Optimal
-              </span>
-              <span className="text-xl font-black text-emerald-600">{stats.rendah} Bumil</span>
-            </div>
-          </button>
+      {/* ========================================================= */}
+      {/* TAMPILAN KHUSUS IBU HAMIL (PASIEN): KARTU RINGKASAN PRIBADI */}
+      {/* ========================================================= */}
+      {!isStaff && patientsList.length === 0 && !isLoadingData && (
+        <div className="bg-white rounded-3xl border border-emerald-200 p-8 sm:p-10 text-center max-w-2xl mx-auto shadow-xs space-y-4">
+          <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+            <Stethoscope className="w-8 h-8" />
+          </div>
+          <h2 className="text-lg sm:text-xl font-black text-slate-900">
+            Belum Ada Riwayat Pemeriksaan Kehamilan
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+            Siapkan catatan Buku KIA Ibu (ukuran LiLA, kadar Hb, dan berat badan), lalu mulai cek
+            kondisi gizi kehamilan pertama Ibu dalam 3 langkah mudah.
+          </p>
+          <div className="pt-2">
+            <Link
+              href="/skrining"
+              className="inline-flex h-11 px-6 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md items-center gap-2 transition-transform active:scale-95"
+            >
+              <span>Mulai Cek Kehamilan Pertama</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
+      )}
 
-        {/* Bar Distribusi Visual Sekilas */}
-        {stats.total > 0 && (
-          <div className="bg-white px-4 py-2.5 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center gap-2.5 text-[11px] text-slate-500">
-            <span className="font-semibold text-slate-700 shrink-0">Proporsi Risiko:</span>
-            <div className="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
-              {stats.tinggi > 0 && (
-                <div
-                  className="bg-rose-500 h-full transition-all duration-500"
-                  style={{ width: `${(stats.tinggi / stats.total) * 100}%` }}
-                  title={`Risiko Tinggi: ${stats.tinggi}`}
-                />
-              )}
-              {stats.sedang > 0 && (
-                <div
-                  className="bg-amber-400 h-full transition-all duration-500"
-                  style={{ width: `${(stats.sedang / stats.total) * 100}%` }}
-                  title={`Risiko Sedang: ${stats.sedang}`}
-                />
-              )}
-              {stats.rendah > 0 && (
-                <div
-                  className="bg-emerald-500 h-full transition-all duration-500"
-                  style={{ width: `${(stats.rendah / stats.total) * 100}%` }}
-                  title={`Optimal: ${stats.rendah}`}
-                />
-              )}
+      {latestOwnRecord && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                Hasil Pemeriksaan Terakhir Ibu ({latestOwnRecord.tanggal})
+              </span>
+              <h2 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
+                {latestOwnRecord.kategori}
+              </h2>
             </div>
-            <span className="shrink-0">
-              Klik kartu di atas untuk memfilter cepat
+            <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200 self-start sm:self-center">
+              Tingkat Keyakinan: {latestOwnRecord.cf}
             </span>
           </div>
-        )}
-      </div>
 
-      {/* Tabel Log Rekam Medis */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-emerald-600" />
-                <span>Daftar Rekam Medis Skrining</span>
-              </h2>
-              <span
-                className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                  dbConnected === true
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : dbConnected === false
-                    ? 'bg-amber-50 text-amber-700 border-amber-200'
-                    : 'bg-slate-100 text-slate-600 border-slate-200'
-                }`}
-              >
-                <Database className="w-3 h-3" />
-                {dbConnected === true
-                  ? 'Tersimpan di MongoDB'
-                  : dbConnected === false
-                  ? 'Mode Lokal'
-                  : 'Memuat...'}
-              </span>
+          <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+            <div className="flex items-center gap-2 font-bold text-emerald-950 text-xs sm:text-sm">
+              <HeartHandshake className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span>Anjuran Gizi &amp; Tindakan untuk Ibu:</span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Klik baris pasien untuk membuka rincian hasil pemeriksaan dan anjuran gizi.
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              {resolvePatientSolution(latestOwnRecord)}
             </p>
           </div>
+        </div>
+      )}
 
-          {/* Filter & Search */}
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <div className="relative text-xs flex-1 sm:flex-initial">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="search"
-                aria-label="Cari nama atau nomor rekam medis"
-                placeholder="Cari nama ibu / PAS-..."
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
-                className="w-full sm:w-52 h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
-
-            {kategoriFilter !== 'ALL' && (
-              <button
-                type="button"
-                onClick={() => setKategoriFilter('ALL')}
-                className="h-9 px-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
-              >
-                <span>Filter: {kategoriFilter}</span>
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-
+      {/* ========================================================= */}
+      {/* TAMPILAN KHUSUS PETUGAS KIA: KPI ANALITIK SELURUH PASIEN */}
+      {/* ========================================================= */}
+      {isStaff && (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             <button
               type="button"
-              onClick={() => refreshData()}
-              disabled={isLoadingData}
-              title="Muat Ulang Data"
-              className="h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              onClick={() => setKategoriFilter('ALL')}
+              className={`bg-white p-4 rounded-2xl border text-left shadow-xs flex items-center space-x-3.5 transition-all cursor-pointer ${
+                kategoriFilter === 'ALL'
+                  ? 'border-blue-500 ring-2 ring-blue-500/15'
+                  : 'border-slate-200/80 hover:border-blue-300'
+              }`}
             >
-              <RefreshCw
-                className={`w-3.5 h-3.5 text-slate-500 ${isLoadingData ? 'animate-spin' : ''}`}
-              />
-              <span>Segarkan</span>
+              <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <ClipboardList className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="text-[11px] font-semibold text-slate-500 uppercase block">
+                  Total Pasien
+                </span>
+                <span className="text-xl font-black text-slate-900">{stats.total} Bumil</span>
+              </div>
             </button>
 
             <button
               type="button"
-              onClick={() => window.print()}
-              className="h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              onClick={() => setKategoriFilter(kategoriFilter === 'Tinggi' ? 'ALL' : 'Tinggi')}
+              className={`bg-white p-4 rounded-2xl border text-left shadow-xs flex items-center space-x-3.5 transition-all cursor-pointer ${
+                kategoriFilter === 'Tinggi'
+                  ? 'border-rose-500 ring-2 ring-rose-500/15'
+                  : 'border-slate-200/80 hover:border-rose-300'
+              }`}
             >
-              <Printer className="w-3.5 h-3.5 text-slate-500" />
-              <span>Cetak</span>
+              <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="text-[11px] font-semibold text-slate-500 uppercase block">
+                  Risiko Tinggi
+                </span>
+                <span className="text-xl font-black text-rose-600">{stats.tinggi} Kasus</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setKategoriFilter(kategoriFilter === 'Sedang' ? 'ALL' : 'Sedang')}
+              className={`bg-white p-4 rounded-2xl border text-left shadow-xs flex items-center space-x-3.5 transition-all cursor-pointer ${
+                kategoriFilter === 'Sedang'
+                  ? 'border-amber-500 ring-2 ring-amber-500/15'
+                  : 'border-slate-200/80 hover:border-amber-300'
+              }`}
+            >
+              <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="text-[11px] font-semibold text-slate-500 uppercase block">
+                  Risiko Sedang
+                </span>
+                <span className="text-xl font-black text-amber-600">{stats.sedang} Kasus</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setKategoriFilter(kategoriFilter === 'Rendah' ? 'ALL' : 'Rendah')}
+              className={`bg-white p-4 rounded-2xl border text-left shadow-xs flex items-center space-x-3.5 transition-all cursor-pointer ${
+                kategoriFilter === 'Rendah'
+                  ? 'border-emerald-500 ring-2 ring-emerald-500/15'
+                  : 'border-slate-200/80 hover:border-emerald-300'
+              }`}
+            >
+              <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="text-[11px] font-semibold text-slate-500 uppercase block">
+                  Kondisi Optimal
+                </span>
+                <span className="text-xl font-black text-emerald-600">{stats.rendah} Bumil</span>
+              </div>
             </button>
           </div>
-        </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-              <tr>
-                <th className="py-3 px-4">No. Rekam</th>
-                <th className="py-3 px-4">Nama Ibu Hamil</th>
-                <th className="py-3 px-4">Kehamilan</th>
-                <th className="py-3 px-4">LiLA</th>
-                <th className="py-3 px-4">Hb Darah</th>
-                <th className="py-3 px-4">Status Risiko</th>
-                <th className="py-3 px-4">Keyakinan</th>
-                <th className="py-3 px-4">Tanggal</th>
-                <th className="py-3 px-4 text-right print:hidden">Tindakan</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
-              {filteredPatients.length === 0 ? (
+          {stats.total > 0 && (
+            <div className="bg-white px-4 py-2.5 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center gap-2.5 text-[11px] text-slate-500">
+              <span className="font-semibold text-slate-700 shrink-0">Proporsi Risiko:</span>
+              <div className="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
+                {stats.tinggi > 0 && (
+                  <div
+                    className="bg-rose-500 h-full transition-all duration-500"
+                    style={{ width: `${(stats.tinggi / stats.total) * 100}%` }}
+                  />
+                )}
+                {stats.sedang > 0 && (
+                  <div
+                    className="bg-amber-400 h-full transition-all duration-500"
+                    style={{ width: `${(stats.sedang / stats.total) * 100}%` }}
+                  />
+                )}
+                {stats.rendah > 0 && (
+                  <div
+                    className="bg-emerald-500 h-full transition-all duration-500"
+                    style={{ width: `${(stats.rendah / stats.total) * 100}%` }}
+                  />
+                )}
+              </div>
+              <span className="shrink-0">Klik kartu di atas untuk memfilter cepat</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tabel Rekam Medis (Tampil untuk Petugas KIA, atau untuk Ibu Hamil jika sudah punya >= 1 riwayat) */}
+      {(isStaff || patientsList.length > 0) && (
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-emerald-600" />
+                  <span>
+                    {isStaff
+                      ? 'Daftar Seluruh Rekam Medis Pasien Puskesmas'
+                      : 'Riwayat Pemeriksaan Kehamilan Saya'}
+                  </span>
+                </h2>
+                <span
+                  className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                    dbConnected === true
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : dbConnected === false
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : 'bg-slate-100 text-slate-600 border-slate-200'
+                  }`}
+                >
+                  <Database className="w-3 h-3" />
+                  {dbConnected === true
+                    ? 'Tersimpan Aman'
+                    : dbConnected === false
+                    ? 'Mode Lokal'
+                    : 'Memuat...'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Klik salah satu baris pemeriksaan untuk membuka detail lengkap dan saran gizi.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              {isStaff && (
+                <div className="relative text-xs flex-1 sm:flex-initial">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="search"
+                    aria-label="Cari nama atau nomor rekam medis"
+                    placeholder="Cari nama ibu / PAS-..."
+                    value={searchFilter}
+                    onChange={(e) => setSearchFilter(e.target.value)}
+                    className="w-full sm:w-52 h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              )}
+
+              {isStaff && kategoriFilter !== 'ALL' && (
+                <button
+                  type="button"
+                  onClick={() => setKategoriFilter('ALL')}
+                  className="h-9 px-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Filter: {kategoriFilter}</span>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => refreshData()}
+                disabled={isLoadingData}
+                className="h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 text-slate-500 ${isLoadingData ? 'animate-spin' : ''}`}
+                />
+                <span>Segarkan</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 text-slate-500" />
+                <span>Cetak</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <td colSpan={9} className="text-center py-10 space-y-2">
-                    <p className="text-slate-500 font-medium">
-                      Belum ada data rekam medis yang cocok dengan pencarian Anda.
-                    </p>
-                    {(searchFilter || kategoriFilter !== 'ALL') && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSearchFilter('');
-                          setKategoriFilter('ALL');
-                        }}
-                        className="text-emerald-600 font-bold hover:underline cursor-pointer"
-                      >
-                        Tampilkan semua rekam medis
-                      </button>
-                    )}
-                  </td>
+                  <th className="py-3 px-4">No. Rekam</th>
+                  <th className="py-3 px-4">Nama Ibu Hamil</th>
+                  <th className="py-3 px-4">Kehamilan</th>
+                  <th className="py-3 px-4">LiLA</th>
+                  <th className="py-3 px-4">Hb Darah</th>
+                  <th className="py-3 px-4">Status Risiko</th>
+                  <th className="py-3 px-4">Keyakinan</th>
+                  <th className="py-3 px-4">Tanggal</th>
+                  <th className="py-3 px-4 text-right print:hidden">Tindakan</th>
                 </tr>
-              ) : (
-                filteredPatients.map((item) => (
-                  <tr
-                    key={item.id}
-                    onClick={() => setSelectedPatient(item)}
-                    className="hover:bg-emerald-50/40 transition-colors cursor-pointer"
-                  >
-                    <td className="py-3.5 px-4 font-mono font-semibold text-slate-500">
-                      {item.id}
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-slate-900">{item.nama}</td>
-                    <td className="py-3.5 px-4">{item.usiaKehamilan} minggu</td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={item.lila < 23.5 ? 'text-rose-600 font-bold' : 'text-slate-800'}
-                      >
-                        {item.lila} cm
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={
-                          item.hb < 9.0
-                            ? 'text-rose-600 font-bold'
-                            : item.hb < 11.0
-                            ? 'text-amber-600 font-bold'
-                            : 'text-slate-800'
-                        }
-                      >
-                        {item.hb} g/dL
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`inline-block px-2.5 py-1 rounded-full font-bold text-[11px] ${
-                          item.kategori.includes('Tinggi')
-                            ? 'bg-rose-100 text-rose-800'
-                            : item.kategori.includes('Sedang')
-                            ? 'bg-amber-100 text-amber-900'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}
-                      >
-                        {item.kategori}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono font-bold text-indigo-700">{item.cf}</td>
-                    <td className="py-3.5 px-4 text-slate-500">{item.tanggal}</td>
-                    <td
-                      className="py-3.5 px-4 text-right print:hidden"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {confirmDeleteId === item.id ? (
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            disabled={deletingId === item.id}
-                            onClick={() => handleDelete(item.id, item.nama)}
-                            className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] cursor-pointer"
-                          >
-                            {deletingId === item.id ? '...' : 'Ya, Hapus'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] cursor-pointer"
-                          >
-                            Batal
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedPatient(item)}
-                            title="Lihat Detail & Saran Gizi"
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Detail</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(item.id)}
-                            title="Hapus Rekam Medis"
-                            aria-label={`Hapus rekam medis ${item.nama}`}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      )}
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-700">
+                {filteredPatients.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="text-center py-10 space-y-2">
+                      <p className="text-slate-500 font-medium">
+                        Tidak ditemukan data yang sesuai dengan filter.
+                      </p>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ) : (
+                  filteredPatients.map((item) => (
+                    <tr
+                      key={item.id}
+                      onClick={() => setSelectedPatient(item)}
+                      className="hover:bg-emerald-50/40 transition-colors cursor-pointer"
+                    >
+                      <td className="py-3.5 px-4 font-mono font-semibold text-slate-500">
+                        {item.id}
+                      </td>
+                      <td className="py-3.5 px-4 font-bold text-slate-900">{item.nama}</td>
+                      <td className="py-3.5 px-4">{item.usiaKehamilan} minggu</td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={
+                            item.lila < 23.5 ? 'text-rose-600 font-bold' : 'text-slate-800'
+                          }
+                        >
+                          {item.lila} cm
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={
+                            item.hb < 9.0
+                              ? 'text-rose-600 font-bold'
+                              : item.hb < 11.0
+                              ? 'text-amber-600 font-bold'
+                              : 'text-slate-800'
+                          }
+                        >
+                          {item.hb} g/dL
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-block px-2.5 py-1 rounded-full font-bold text-[11px] ${
+                            item.kategori.includes('Tinggi')
+                              ? 'bg-rose-100 text-rose-800'
+                              : item.kategori.includes('Sedang')
+                              ? 'bg-amber-100 text-amber-900'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {item.kategori}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono font-bold text-indigo-700">{item.cf}</td>
+                      <td className="py-3.5 px-4 text-slate-500">{item.tanggal}</td>
+                      <td
+                        className="py-3.5 px-4 text-right print:hidden"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {isStaff && confirmDeleteId === item.id ? (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={deletingId === item.id}
+                              onClick={() => handleDelete(item.id, item.nama)}
+                              className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] cursor-pointer"
+                            >
+                              {deletingId === item.id ? '...' : 'Ya, Hapus'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] cursor-pointer"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPatient(item)}
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Detail</span>
+                            </button>
+                            {isStaff && (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(item.id)}
+                                title="Hapus Rekam Medis (Khusus Petugas KIA)"
+                                aria-label={`Hapus rekam medis ${item.nama}`}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
 
-        <div className="p-3.5 bg-slate-50/60 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-          <span>Klik pada baris mana pun untuk membaca rekomendasi gizi lengkap.</span>
-          <span>
-            Menampilkan <strong>{filteredPatients.length}</strong> dari{' '}
-            <strong>{patientsList.length}</strong> data
-          </span>
+          <div className="p-3.5 bg-slate-50/60 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+            <span>Klik pada baris mana pun untuk membaca rekomendasi gizi lengkap.</span>
+            <span>
+              Total <strong>{filteredPatients.length}</strong> catatan pemeriksaan
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Modal Detail Rekam Medis & Saran Gizi Pasien */}
+      {/* Modal Detail Rekam Medis */}
       {selectedPatient && (
         <div
           role="dialog"
@@ -560,7 +682,6 @@ export default function DashboardPage() {
             </div>
 
             <div className="p-5 sm:p-6 space-y-4 text-xs sm:text-sm max-h-[75vh] overflow-y-auto">
-              {/* Status Risiko */}
               <div
                 className={`p-4 rounded-2xl border ${
                   selectedPatient.kategori.includes('Tinggi')
@@ -582,7 +703,6 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Parameter Fisik */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-slate-500 block">LiLA</span>
@@ -625,7 +745,6 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              {/* Solusi & Intervensi Gizi */}
               <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
                 <div className="flex items-center gap-2 font-bold text-emerald-950">
                   <HeartHandshake className="w-4 h-4 text-emerald-700 shrink-0" />
@@ -654,6 +773,117 @@ export default function DashboardPage() {
                 Selesai
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Tambah Akun Petugas KIA Baru (Hanya untuk Petugas KIA) */}
+      {isStaff && showAddStaffModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-staff-title"
+          onClick={() => setShowAddStaffModal(false)}
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden"
+          >
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
+                  Manajemen Hak Akses
+                </span>
+                <h3 id="modal-staff-title" className="text-base font-black text-slate-900 mt-1">
+                  Tambah Akun Petugas KIA / Bidan
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddStaffModal(false)}
+                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateStaff} className="p-5 space-y-3.5 text-xs">
+              {staffError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{staffError}</span>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="staff-nama" className="block font-bold text-slate-700 mb-1">
+                  Nama Lengkap Petugas / Bidan
+                </label>
+                <input
+                  id="staff-nama"
+                  type="text"
+                  required
+                  placeholder="Contoh: Bidan Rina, A.Md.Keb"
+                  value={staffForm.nama}
+                  onChange={(e) => setStaffForm({ ...staffForm, nama: e.target.value })}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="staff-email" className="block font-bold text-slate-700 mb-1">
+                  Email Login Petugas
+                </label>
+                <input
+                  id="staff-email"
+                  type="text"
+                  required
+                  placeholder="Contoh: bidan.rina@puskesmas-kia.id"
+                  value={staffForm.email}
+                  onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="staff-pass" className="block font-bold text-slate-700 mb-1">
+                  Kata Sandi Awal (Minimal 6 karakter)
+                </label>
+                <input
+                  id="staff-pass"
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="Buat kata sandi petugas"
+                  value={staffForm.password}
+                  onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddStaffModal(false)}
+                  className="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={staffSubmitting}
+                  className="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  {staffSubmitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <UserPlus className="w-4 h-4" />
+                  )}
+                  <span>Simpan Akun Petugas</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

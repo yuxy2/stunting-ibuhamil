@@ -6,11 +6,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Baby,
   BookOpen,
+  ClipboardList,
   Compass,
   Home,
   LayoutDashboard,
   LogIn,
   LogOut,
+  Shield,
   ShieldAlert,
   Stethoscope,
   UserPlus,
@@ -21,7 +23,7 @@ import { useStunting } from '@/context/StuntingContext';
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { isAuthenticated, logoutUser, currentUser, triggerNotification } = useStunting();
+  const { isAuthenticated, isStaff, logoutUser, currentUser, triggerNotification } = useStunting();
 
   const handleLogout = async () => {
     await logoutUser();
@@ -52,7 +54,7 @@ export default function Navbar() {
               </div>
             </Link>
 
-            {/* Menu Navigasi Desktop */}
+            {/* Menu Navigasi Desktop Berdasarkan Hak Akses Role */}
             {isAuthenticated ? (
               <nav
                 aria-label="Navigasi Utama Aplikasi"
@@ -67,8 +69,17 @@ export default function Navbar() {
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <LayoutDashboard className="w-4 h-4" />
-                  <span>Dashboard</span>
+                  {isStaff ? (
+                    <>
+                      <LayoutDashboard className="w-4 h-4" />
+                      <span>Dashboard KIA</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardList className="w-4 h-4" />
+                      <span>Riwayat Saya</span>
+                    </>
+                  )}
                 </Link>
 
                 <Link
@@ -81,21 +92,23 @@ export default function Navbar() {
                   }`}
                 >
                   <Stethoscope className="w-4 h-4" />
-                  <span>Skrining Ibu Hamil</span>
+                  <span>{isStaff ? 'Skrining Pasien' : 'Cek Kehamilan'}</span>
                 </Link>
 
-                <Link
-                  href="/pengetahuan"
-                  aria-current={pathname === '/pengetahuan' ? 'page' : undefined}
-                  className={`px-3.5 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
-                    pathname === '/pengetahuan'
-                      ? 'bg-white text-emerald-700 shadow-sm font-bold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <BookOpen className="w-4 h-4" />
-                  <span>Basis Pengetahuan</span>
-                </Link>
+                {isStaff && (
+                  <Link
+                    href="/pengetahuan"
+                    aria-current={pathname === '/pengetahuan' ? 'page' : undefined}
+                    className={`px-3.5 py-2 rounded-lg flex items-center space-x-1.5 transition-all ${
+                      pathname === '/pengetahuan'
+                        ? 'bg-white text-emerald-700 shadow-sm font-bold'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <BookOpen className="w-4 h-4" />
+                    <span>Basis Pengetahuan</span>
+                  </Link>
+                )}
 
                 <Link
                   href="/tentang"
@@ -159,7 +172,7 @@ export default function Navbar() {
               </nav>
             )}
 
-            {/* Profil Pengguna / Tombol Masuk & Daftar */}
+            {/* Profil Pengguna + Badge Role */}
             <div className="flex items-center space-x-2.5">
               {isAuthenticated ? (
                 <>
@@ -168,13 +181,20 @@ export default function Navbar() {
                     className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-all active:scale-95"
                   >
                     <Stethoscope className="w-3.5 h-3.5" />
-                    <span>+ Skrining Baru</span>
+                    <span>{isStaff ? '+ Skrining Pasien' : '+ Cek Kehamilan'}</span>
                   </Link>
                   <div className="text-right hidden sm:block pl-1">
                     <span className="text-xs font-bold text-slate-800 block leading-tight">
                       {currentUser.nama}
                     </span>
-                    <span className="text-[11px] text-emerald-600 font-medium">
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full mt-0.5 ${
+                        isStaff
+                          ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      }`}
+                    >
+                      {isStaff && <Shield className="w-2.5 h-2.5" />}
                       {currentUser.role}
                     </span>
                   </div>
@@ -212,13 +232,13 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* Bottom Tab Navigation Mobile — Mudah dijangkau satu tangan di smartphone */}
+      {/* Bottom Tab Navigation Mobile */}
       <nav
         aria-label="Navigasi Bawah Seluler"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] print:hidden"
       >
         {isAuthenticated ? (
-          <div className="grid grid-cols-4 gap-1">
+          <div className={`grid ${isStaff ? 'grid-cols-4' : 'grid-cols-3'} gap-1`}>
             <Link
               href="/dashboard"
               className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition-colors ${
@@ -227,8 +247,17 @@ export default function Navbar() {
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              <LayoutDashboard className="w-4 h-4 mb-0.5" />
-              <span>Dashboard</span>
+              {isStaff ? (
+                <>
+                  <LayoutDashboard className="w-4 h-4 mb-0.5" />
+                  <span>Dashboard</span>
+                </>
+              ) : (
+                <>
+                  <ClipboardList className="w-4 h-4 mb-0.5" />
+                  <span>Riwayat Saya</span>
+                </>
+              )}
             </Link>
             <Link
               href="/skrining"
@@ -239,19 +268,21 @@ export default function Navbar() {
               }`}
             >
               <Stethoscope className="w-4 h-4 mb-0.5" />
-              <span>Skrining</span>
+              <span>{isStaff ? 'Skrining' : 'Cek Bumil'}</span>
             </Link>
-            <Link
-              href="/pengetahuan"
-              className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition-colors ${
-                pathname === '/pengetahuan'
-                  ? 'text-emerald-700 bg-emerald-50 font-bold'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <BookOpen className="w-4 h-4 mb-0.5" />
-              <span>Aturan</span>
-            </Link>
+            {isStaff && (
+              <Link
+                href="/pengetahuan"
+                className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition-colors ${
+                  pathname === '/pengetahuan'
+                    ? 'text-emerald-700 bg-emerald-50 font-bold'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <BookOpen className="w-4 h-4 mb-0.5" />
+                <span>Aturan</span>
+              </Link>
+            )}
             <Link
               href="/tentang"
               className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition-colors ${
