@@ -12,18 +12,23 @@ import {
   HeartHandshake,
   HelpCircle,
   Info,
+  LayoutDashboard,
   LogIn,
   ShieldAlert,
   Sliders,
   Sparkles,
   Stethoscope,
   UserCheck,
+  UserPlus,
 } from 'lucide-react';
 import PregnantMotherIllustration from '@/components/PregnantMotherIllustration';
 import { useStunting } from '@/context/StuntingContext';
 
 export default function LandingPage() {
   const { isAuthenticated } = useStunting();
+
+  const skriningHref = isAuthenticated ? '/skrining' : '/login?next=/skrining';
+  const registerHref = isAuthenticated ? '/skrining' : '/login?mode=register&next=/skrining';
 
   return (
     <main className="flex-1 w-full flex flex-col">
@@ -50,22 +55,45 @@ export default function LandingPage() {
             </p>
 
             <div className="pt-2 flex flex-wrap gap-3.5 justify-center lg:justify-start">
-              <Link
-                href="/skrining"
-                className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl text-xs sm:text-sm shadow-xl flex items-center space-x-2 transition-transform active:scale-95"
-              >
-                <Stethoscope className="w-4 h-4 text-slate-950" />
-                <span>Mulai Deteksi Sekarang</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+              {isAuthenticated ? (
+                <>
+                  <Link
+                    href="/skrining"
+                    className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl text-xs sm:text-sm shadow-xl flex items-center space-x-2 transition-transform active:scale-95"
+                  >
+                    <Stethoscope className="w-4 h-4 text-slate-950" />
+                    <span>Lanjutkan Skrining Sekarang</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
 
-              <Link
-                href={isAuthenticated ? '/dashboard' : '/login'}
-                className="px-5 py-3 bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs sm:text-sm border border-slate-700 shadow-md flex items-center space-x-2 transition-colors"
-              >
-                <LogIn className="w-4 h-4 text-emerald-400" />
-                <span>Portal Petugas KIA</span>
-              </Link>
+                  <Link
+                    href="/dashboard"
+                    className="px-5 py-3 bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs sm:text-sm border border-slate-700 shadow-md flex items-center space-x-2 transition-colors"
+                  >
+                    <LayoutDashboard className="w-4 h-4 text-emerald-400" />
+                    <span>Buka Dashboard</span>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href={registerHref}
+                    className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black rounded-xl text-xs sm:text-sm shadow-xl flex items-center space-x-2 transition-transform active:scale-95"
+                  >
+                    <UserPlus className="w-4 h-4 text-slate-950" />
+                    <span>Daftar &amp; Mulai Deteksi</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+
+                  <Link
+                    href="/login"
+                    className="px-5 py-3 bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs sm:text-sm border border-slate-700 shadow-md flex items-center space-x-2 transition-colors"
+                  >
+                    <LogIn className="w-4 h-4 text-emerald-400" />
+                    <span>Masuk Akun</span>
+                  </Link>
+                </>
+              )}
             </div>
 
             {/* Ringkasan Nilai Keunggulan */}
@@ -127,7 +155,7 @@ export default function LandingPage() {
       </section>
 
       {/* Tutorial / Cara Penggunaan Aplikasi (4 Langkah Praktis) */}
-      <section className="py-14 bg-slate-50 border-b border-slate-200">
+      <section id="cara-kerja" className="py-14 bg-slate-50 border-b border-slate-200 scroll-mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="text-center space-y-2 max-w-2xl mx-auto">
             <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 bg-emerald-100/60 px-3 py-1 rounded-full border border-emerald-200">
@@ -137,8 +165,8 @@ export default function LandingPage() {
               Cara Penggunaan Aplikasi Ini
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">
-              Panduan langkah demi langkah cara mengoperasikan aplikasi web sistem pakar untuk
-              mendeteksi risiko stunting janin secara mandiri.
+              Panduan langkah demi langkah cara mengoperasikan sistem pakar untuk mendeteksi risiko
+              stunting janin secara terstruktur dan aman.
             </p>
           </div>
 
@@ -150,21 +178,21 @@ export default function LandingPage() {
                   Step 1
                 </div>
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                  Buka Menu
+                  Buat Akun / Login
                 </span>
               </div>
               <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                 <UserCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Akses Menu Skrining &amp; Masukkan Data</span>
+                <span>Masuk Akun &amp; Isi Antropometri</span>
               </h4>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Klik tombol <strong>&quot;Mulai Deteksi Sekarang&quot;</strong> atau pilih menu{' '}
-                <strong>Skrining Ibu Hamil</strong>. Masukkan identitas ibu, usia kehamilan, lingkar
-                lengan atas (LiLA), dan kadar Hb.
+                Daftar akun baru atau masuk ke dalam sistem, lalu buka menu{' '}
+                <strong>Skrining Ibu Hamil</strong> untuk mengisi usia kehamilan, LiLA, dan kadar
+                Hb.
               </p>
               <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1">
                 <Info className="w-3 h-3 text-emerald-500 shrink-0" />
-                <span>Data dapat disesuaikan dengan Buku KIA</span>
+                <span>Data disesuaikan dengan Buku KIA</span>
               </div>
             </div>
 
@@ -185,7 +213,7 @@ export default function LandingPage() {
               <p className="text-xs text-slate-600 leading-relaxed">
                 Pada daftar indikator gejala (G01–G13), klik tombol tingkat keyakinan (misal:{' '}
                 <em>Cukup Yakin, Yakin,</em> atau <em>Pasti Mengalami</em>) sesuai kondisi tubuh yang
-                Anda rasakan.
+                dirasakan.
               </p>
               <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1">
                 <Sliders className="w-3 h-3 text-teal-500 shrink-0" />
@@ -208,13 +236,13 @@ export default function LandingPage() {
                 <span>Lihat Hasil Deteksi &amp; Skor Keyakinan</span>
               </h4>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Aplikasi langsung memproses data secara real-time. Periksa kategori risiko
+                Sistem memproses data secara real-time untuk menyajikan kategori risiko
                 (P01/P02/P03), persentase kepastian Certainty Factor, dan kemiripan kasus rujukan
                 (CBR).
               </p>
               <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1">
                 <Activity className="w-3 h-3 text-indigo-500 shrink-0" />
-                <span>Buka tab rincian untuk melihat rumus hitung</span>
+                <span>Dilengkapi rincian langkah rumus matematis</span>
               </div>
             </div>
 
@@ -233,13 +261,12 @@ export default function LandingPage() {
                 <span>Ikuti Saran Gizi &amp; Simpan Rekam Medis</span>
               </h4>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Baca anjuran asupan gizi serta rujukan dokter yang direkomendasikan. Klik tombol{' '}
-                <strong>&quot;Simpan ke Rekam Medis&quot;</strong> untuk menyimpan hasil konsultasi
-                ke Dashboard.
+                Baca anjuran asupan gizi serta rujukan medis yang direkomendasikan, lalu simpan hasil
+                pemeriksaan ke dalam rekam medis database terpadu.
               </p>
               <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3 text-rose-500 shrink-0" />
-                <span>Data tersimpan otomatis di riwayat pasien</span>
+                <span>Tersimpan aman di database terproteksi</span>
               </div>
             </div>
           </div>
@@ -251,26 +278,35 @@ export default function LandingPage() {
                 <HelpCircle className="w-4 h-4" />
               </div>
               <div>
-                <span className="font-bold block">Ingin Mencoba Langsung?</span>
+                <span className="font-bold block">Privasi &amp; Keamanan Rekam Medis Terjaga</span>
                 <span className="text-emerald-700">
-                  Formulir skrining telah dilengkapi data bawaan sehingga Anda dapat langsung menguji
-                  cara kerja aplikasi ini.
+                  Layanan skrining klinis dan dashboard rekam medis hanya dapat diakses setelah Anda
+                  masuk ke akun resmi.
                 </span>
               </div>
             </div>
             <Link
-              href="/skrining"
+              href={skriningHref}
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shrink-0 transition-transform active:scale-95 flex items-center space-x-1.5 shadow-sm"
             >
-              <Stethoscope className="w-3.5 h-3.5" />
-              <span>Buka Form Skrining Sekarang</span>
+              {isAuthenticated ? (
+                <>
+                  <Stethoscope className="w-3.5 h-3.5" />
+                  <span>Buka Form Skrining</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Masuk untuk Skrining</span>
+                </>
+              )}
             </Link>
           </div>
         </div>
       </section>
 
       {/* Fitur Utama & Kategori Risiko */}
-      <section className="py-14 bg-white">
+      <section id="kategori-risiko" className="py-14 bg-white scroll-mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="text-center space-y-2 max-w-2xl mx-auto">
             <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
@@ -328,19 +364,28 @@ export default function LandingPage() {
           <div className="bg-gradient-to-r from-emerald-900 to-teal-900 rounded-3xl p-8 text-white text-center sm:text-left flex flex-col sm:flex-row justify-between items-center gap-6 shadow-xl">
             <div>
               <h3 className="text-lg sm:text-xl font-bold">
-                Siap Mencoba Skrining Kesehatan Ibu Hamil?
+                Siap Melakukan Skrining Kesehatan Ibu Hamil?
               </h3>
               <p className="text-xs sm:text-sm text-emerald-200 mt-1">
-                Hanya membutuhkan waktu 2 menit untuk mendapatkan hasil diagnosis pakar dan
-                rekomendasi nutrisi.
+                Masuk atau daftarkan akun Anda terlebih dahulu untuk memulai pemeriksaan pakar dan
+                menyimpan riwayat rekam medis.
               </p>
             </div>
             <Link
-              href="/skrining"
+              href={skriningHref}
               className="px-6 py-3 bg-white text-emerald-950 font-bold rounded-xl text-xs sm:text-sm shadow-md hover:bg-emerald-50 shrink-0 transition-transform active:scale-95 flex items-center space-x-2"
             >
-              <Stethoscope className="w-4 h-4 text-emerald-700" />
-              <span>Buka Menu Skrining</span>
+              {isAuthenticated ? (
+                <>
+                  <Stethoscope className="w-4 h-4 text-emerald-700" />
+                  <span>Buka Menu Skrining</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4 text-emerald-700" />
+                  <span>Masuk &amp; Mulai Skrining</span>
+                </>
+              )}
             </Link>
           </div>
         </div>

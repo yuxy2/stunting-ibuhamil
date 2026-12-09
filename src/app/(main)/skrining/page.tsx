@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Activity,
@@ -10,9 +10,11 @@ import {
   ChevronDown,
   ChevronUp,
   FileText,
+  FlaskConical,
   Heart,
   HeartHandshake,
   Loader2,
+  Lock,
   RefreshCw,
   ShieldAlert,
   Sliders,
@@ -27,6 +29,7 @@ export default function SkriningPage() {
   const router = useRouter();
   const {
     isAuthenticated,
+    authReady,
     pasien,
     setPasien,
     userCF,
@@ -34,12 +37,20 @@ export default function SkriningPage() {
     caseList,
     handleSelectCF,
     handleResetForm,
+    handleFillDemoData,
     saveMedicalRecord,
     triggerNotification,
   } = useStunting();
 
   const [showMathDetails, setShowMathDetails] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (authReady && !isAuthenticated) {
+      triggerNotification('Silakan masuk atau daftar akun terlebih dahulu untuk mengakses Skrining.');
+      router.replace('/login?next=/skrining');
+    }
+  }, [authReady, isAuthenticated, router, triggerNotification]);
 
   const activeGejalaIds = useMemo(() => Object.keys(userCF), [userCF]);
   const inferenceResult = useMemo(
@@ -73,6 +84,28 @@ export default function SkriningPage() {
     }
   };
 
+  if (!authReady || !isAuthenticated) {
+    return (
+      <main className="flex-1 flex items-center justify-center px-4 py-16">
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm text-center max-w-sm w-full space-y-3">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+            {!authReady ? (
+              <Loader2 className="w-6 h-6 animate-spin" />
+            ) : (
+              <Lock className="w-6 h-6" />
+            )}
+          </div>
+          <h2 className="text-sm font-bold text-slate-900">
+            {!authReady ? 'Memverifikasi Sesi Keamanan...' : 'Layanan Khusus Pengguna Terdaftar'}
+          </h2>
+          <p className="text-xs text-slate-500">
+            Formulir skrining ibu hamil hanya dapat diakses setelah Anda masuk ke akun resmi.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -88,7 +121,15 @@ export default function SkriningPage() {
             berikut.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleFillDemoData}
+            className="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold flex items-center space-x-1.5 cursor-pointer"
+          >
+            <FlaskConical className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Isi Contoh Kasus Uji</span>
+          </button>
           <button
             type="button"
             onClick={handleResetForm}
@@ -114,9 +155,10 @@ export default function SkriningPage() {
                 <label className="block text-slate-600 font-medium mb-1">Nama Pasien</label>
                 <input
                   type="text"
+                  placeholder="Masukkan nama ibu hamil"
                   value={pasien.nama}
                   onChange={(e) => setPasien({ ...pasien, nama: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
               <div>

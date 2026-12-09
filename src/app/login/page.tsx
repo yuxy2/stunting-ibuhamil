@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
   Baby,
@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   Home,
+  Info,
   Loader2,
   Lock,
   LogIn,
@@ -21,11 +22,22 @@ import {
 import PregnantMotherIllustration from '@/components/PregnantMotherIllustration';
 import { useStunting } from '@/context/StuntingContext';
 
-export default function LoginPage() {
+function getSafeNextPath(rawNext: string | null, fallback: string): string {
+  if (rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//')) {
+    return rawNext;
+  }
+  return fallback;
+}
+
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { setPasien, loginUser, registerUser, triggerNotification } = useStunting();
 
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
+  const nextParam = searchParams.get('next');
+
+  const [authMode, setAuthMode] = useState<'login' | 'register'>(initialMode);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -52,7 +64,7 @@ export default function LoginPage() {
           return;
         }
         triggerNotification(`Selamat datang kembali, ${result.user?.nama || 'Pengguna'}!`);
-        router.push('/dashboard');
+        router.push(getSafeNextPath(nextParam, '/dashboard'));
       } else {
         const result = await registerUser({
           namaIbu: authForm.namaIbu,
@@ -67,7 +79,7 @@ export default function LoginPage() {
           return;
         }
 
-        // Sinkronkan langsung ke formulir skrining
+        // Sinkronkan langsung profil ibu ke formulir skrining
         setPasien((prev) => ({
           ...prev,
           nama: result.user!.nama,
@@ -75,9 +87,9 @@ export default function LoginPage() {
         }));
 
         triggerNotification(
-          `Pendaftaran berhasil! Selamat datang Ibu ${result.user.nama}, silakan lanjutkan skrining.`
+          `Pendaftaran berhasil! Selamat datang Ibu ${result.user.nama}, silakan mulai skrining.`
         );
-        router.push('/skrining');
+        router.push(getSafeNextPath(nextParam, '/skrining'));
       }
     } finally {
       setIsSubmitting(false);
@@ -126,6 +138,23 @@ export default function LoginPage() {
               <span>Beranda</span>
             </Link>
           </div>
+
+          {nextParam && (
+            <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-xs flex items-start gap-2">
+              <Info className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>
+                Silakan masuk atau daftar akun terlebih dahulu untuk mengakses layanan{' '}
+                <strong>
+                  {nextParam.includes('skrining')
+                    ? 'Skrining Ibu Hamil'
+                    : nextParam.includes('pengetahuan')
+                    ? 'Basis Pengetahuan'
+                    : 'Dashboard Rekam Medis'}
+                </strong>
+                .
+              </span>
+            </div>
+          )}
 
           <div className="flex bg-slate-800/80 p-1 rounded-xl mb-5 border border-slate-700/50 text-xs font-semibold">
             <button
@@ -352,5 +381,19 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 flex items-center justify-center text-emerald-300">
+          <Loader2 className="w-8 h-8 animate-spin" />
+        </div>
+      }
+    >
+      <LoginFormContent />
+    </Suspense>
   );
 }

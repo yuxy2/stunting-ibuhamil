@@ -1,10 +1,19 @@
 import { connection } from 'next/server';
 import { getDatabase } from '@/lib/mongodb';
 import { ensureDatabaseSeeded } from '@/lib/seed';
+import { getSessionUser } from '@/lib/session';
 import { Gejala, KasusCBR } from '@/types/stunting';
 
 export async function GET() {
   await connection();
+
+  const session = await getSessionUser();
+  if (!session) {
+    return Response.json(
+      { ok: false, message: 'Akses ditolak. Silakan login terlebih dahulu.' },
+      { status: 401 }
+    );
+  }
 
   try {
     await ensureDatabaseSeeded();

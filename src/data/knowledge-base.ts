@@ -227,6 +227,19 @@ export const CF_USER_OPTIONS: CFUserOption[] = [
 ];
 
 export const DEFAULT_PASIEN: PasienInput = {
+  nama: '',
+  usia: 25,
+  usiaKehamilan: 16,
+  beratBadan: 52,
+  tinggiBadan: 155,
+  lila: 24.0,
+  hb: 11.5,
+  keluhan: '',
+};
+
+export const DEFAULT_USER_CF: UserCFMap = {};
+
+export const SAMPLE_DEMO_PASIEN: PasienInput = {
   nama: 'Ny. Ratna Kusuma',
   usia: 23,
   usiaKehamilan: 22,
@@ -237,7 +250,7 @@ export const DEFAULT_PASIEN: PasienInput = {
   keluhan: 'Nafsu makan menurun dan berat badan sulit naik sejak bulan lalu.',
 };
 
-export const DEFAULT_USER_CF: UserCFMap = {
+export const SAMPLE_DEMO_USER_CF: UserCFMap = {
   G01: 0.8,
   G03: 0.8,
   G05: 0.6,

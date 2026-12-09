@@ -1,11 +1,43 @@
 'use client';
 
-import React from 'react';
-import { BookOpen, ClipboardList, Database } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { BookOpen, ClipboardList, Database, Loader2, Lock } from 'lucide-react';
 import { useStunting } from '@/context/StuntingContext';
 
 export default function PengetahuanPage() {
-  const { gejalaList, caseList, dbConnected } = useStunting();
+  const router = useRouter();
+  const { isAuthenticated, authReady, gejalaList, caseList, dbConnected, triggerNotification } =
+    useStunting();
+
+  useEffect(() => {
+    if (authReady && !isAuthenticated) {
+      triggerNotification('Silakan login terlebih dahulu untuk mengakses Basis Pengetahuan.');
+      router.replace('/login?next=/pengetahuan');
+    }
+  }, [authReady, isAuthenticated, router, triggerNotification]);
+
+  if (!authReady || !isAuthenticated) {
+    return (
+      <main className="flex-1 flex items-center justify-center px-4 py-16">
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm text-center max-w-sm w-full space-y-3">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+            {!authReady ? (
+              <Loader2 className="w-6 h-6 animate-spin" />
+            ) : (
+              <Lock className="w-6 h-6" />
+            )}
+          </div>
+          <h2 className="text-sm font-bold text-slate-900">
+            {!authReady ? 'Memverifikasi Sesi Keamanan...' : 'Akses Terbatas'}
+          </h2>
+          <p className="text-xs text-slate-500">
+            Basis aturan dan arsip kasus pakar hanya dapat diakses setelah Anda masuk ke sistem.
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">

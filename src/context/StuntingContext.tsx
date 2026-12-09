@@ -13,6 +13,8 @@ import {
   DEFAULT_PASIEN,
   DEFAULT_USER_CF,
   MASTER_GEJALA,
+  SAMPLE_DEMO_PASIEN,
+  SAMPLE_DEMO_USER_CF,
 } from '@/data/knowledge-base';
 import {
   CurrentUser,
@@ -54,6 +56,7 @@ interface StuntingContextValue {
   setUserCF: React.Dispatch<React.SetStateAction<UserCFMap>>;
   handleSelectCF: (kode: string, val: number) => void;
   handleResetForm: () => void;
+  handleFillDemoData: () => void;
   saveMedicalRecord: (inferenceResult: InferenceResult) => Promise<PatientRecord>;
   deleteMedicalRecord: (id: string) => Promise<boolean>;
   loginUser: (email: string, password: string) => Promise<AuthResult>;
@@ -100,26 +103,36 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
     }, 3500);
   }, []);
 
-  const fetchPatients = useCallback(async () => {
-    try {
-      const patientsRes = await fetch('/api/patients', { cache: 'no-store' });
-      const patientsJson = await patientsRes.json();
-      if (patientsRes.ok && patientsJson.ok && Array.isArray(patientsJson.patients)) {
-        setPatientsList(patientsJson.patients);
-        setDbConnected(true);
-      }
-    } catch {
-      // Ignore network errors
+  const syncPasienFromUser = useCallback((user: CurrentUser) => {
+    if (user.role.toLowerCase().includes('pasien') || user.role.toLowerCase().includes('ibu hamil')) {
+      setPasien((prev) => ({
+        ...prev,
+        nama: prev.nama || user.nama,
+        usia: user.umur || prev.usia,
+      }));
     }
   }, []);
 
-  const refreshData = useCallback(async () => {
-    setIsLoadingData(true);
+  const loadAuthenticatedData = useCallback(async () => {
     try {
-      const knowledgeRes = await fetch('/api/knowledge', { cache: 'no-store' });
-      const knowledgeJson = await knowledgeRes.json();
+      const [patientsRes, knowledgeRes] = await Promise.all([
+        fetch('/api/patients', { cache: 'no-store' }),
+        fetch('/api/knowledge', { cache: 'no-store' }),
+      ]);
 
-      if (knowledgeRes.ok && knowledgeJson.ok) {
+      const [patientsJson, knowledgeJson] = await Promise.all([
+        patientsRes.json(),
+        knowledgeRes.json(),
+      ]);
+
+      if (patientsRes.ok && patientsJson?.ok && Array.isArray(patientsJson.patients)) {
+        setPatientsList(patientsJson.patients);
+        setDbConnected(true);
+      } else {
+        setDbConnected(false);
+      }
+
+      if (knowledgeRes.ok && knowledgeJson?.ok) {
         if (Array.isArray(knowledgeJson.gejala) && knowledgeJson.gejala.length > 0) {
           setGejalaList(knowledgeJson.gejala);
         }
@@ -127,57 +140,44 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
           setCaseList(knowledgeJson.cases);
         }
         setDbConnected(true);
-      } else {
-        setDbConnected(false);
-      }
-
-      if (isAuthenticated) {
-        await fetchPatients();
       }
     } catch {
       setDbConnected(false);
+    }
+  }, []);
+
+  const refreshData = useCallback(async () => {
+    if (!isAuthenticated) return;
+    setIsLoadingData(true);
+    try {
+      await loadAuthenticatedData();
     } finally {
       setIsLoadingData(false);
     }
-  }, [fetchPatients, isAuthenticated]);
+  }, [isAuthenticated, loadAuthenticatedData]);
 
   useEffect(() => {
     let active = true;
 
-    Promise.all([
-      fetch('/api/auth/me', { cache: 'no-store' }).then((r) => r.json()),
-      fetch('/api/knowledge', { cache: 'no-store' }).then((r) => r.json()),
-    ])
-      .then(async ([meJson, knowledgeJson]) => {
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then(async (meJson) => {
         if (!active) return;
-
-        if (knowledgeJson?.ok) {
-          if (Array.isArray(knowledgeJson.gejala) && knowledgeJson.gejala.length > 0) {
-            setGejalaList(knowledgeJson.gejala);
-          }
-          if (Array.isArray(knowledgeJson.cases) && knowledgeJson.cases.length > 0) {
-            setCaseList(knowledgeJson.cases);
-          }
-          setDbConnected(true);
-        } else {
-          setDbConnected(false);
-        }
 
         if (meJson?.authenticated && meJson.user) {
           setCurrentUser(meJson.user);
           setIsAuthenticated(true);
-          const pRes = await fetch('/api/patients', { cache: 'no-store' });
-          const pJson = await pRes.json();
-          if (active && pRes.ok && pJson?.ok && Array.isArray(pJson.patients)) {
-            setPatientsList(pJson.patients);
-          }
+          syncPasienFromUser(meJson.user);
+          await loadAuthenticatedData();
         } else {
           setIsAuthenticated(false);
           setPatientsList([]);
         }
       })
       .catch(() => {
-        if (active) setDbConnected(false);
+        if (active) {
+          setIsAuthenticated(false);
+        }
       })
       .finally(() => {
         if (active) {
@@ -189,7 +189,7 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadAuthenticatedData, syncPasienFromUser]);
 
   const handleSelectCF = useCallback((kode: string, val: number) => {
     setUserCF((prev) => {
@@ -205,17 +205,21 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
 
   const handleResetForm = useCallback(() => {
     setUserCF({});
+    const isMother =
+      currentUser.role.toLowerCase().includes('pasien') ||
+      currentUser.role.toLowerCase().includes('ibu hamil');
     setPasien({
-      nama: '',
-      usia: 25,
-      usiaKehamilan: 12,
-      beratBadan: 50,
-      tinggiBadan: 153,
-      lila: 24.0,
-      hb: 11.5,
-      keluhan: '',
+      ...DEFAULT_PASIEN,
+      nama: isAuthenticated && isMother ? currentUser.nama : '',
+      usia: isAuthenticated && isMother ? currentUser.umur : DEFAULT_PASIEN.usia,
     });
-    triggerNotification('Formulir pemeriksaan telah direset.');
+    triggerNotification('Formulir pemeriksaan telah dikosongkan.');
+  }, [currentUser, isAuthenticated, triggerNotification]);
+
+  const handleFillDemoData = useCallback(() => {
+    setPasien(SAMPLE_DEMO_PASIEN);
+    setUserCF(SAMPLE_DEMO_USER_CF);
+    triggerNotification('Contoh data kasus uji berhasil dimuat ke formulir.');
   }, [triggerNotification]);
 
   const saveMedicalRecord = useCallback(
@@ -288,14 +292,14 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
         setCurrentUser(data.user);
         setIsAuthenticated(true);
         setAuthReady(true);
-        setDbConnected(true);
-        await fetchPatients();
+        syncPasienFromUser(data.user);
+        await loadAuthenticatedData();
         return { ok: true, user: data.user };
       } catch {
         return { ok: false, message: 'Gagal menghubungi server autentikasi.' };
       }
     },
-    [fetchPatients]
+    [loadAuthenticatedData, syncPasienFromUser]
   );
 
   const registerUser = useCallback(
@@ -313,14 +317,14 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
         setCurrentUser(data.user);
         setIsAuthenticated(true);
         setAuthReady(true);
-        setDbConnected(true);
-        await fetchPatients();
+        syncPasienFromUser(data.user);
+        await loadAuthenticatedData();
         return { ok: true, user: data.user };
       } catch {
         return { ok: false, message: 'Gagal menghubungi server pendaftaran.' };
       }
     },
-    [fetchPatients]
+    [loadAuthenticatedData, syncPasienFromUser]
   );
 
   const logoutUser = useCallback(async () => {
@@ -332,6 +336,8 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
     setIsAuthenticated(false);
     setCurrentUser(GUEST_USER);
     setPatientsList([]);
+    setPasien(DEFAULT_PASIEN);
+    setUserCF(DEFAULT_USER_CF);
   }, []);
 
   return (
@@ -352,6 +358,7 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
         setUserCF,
         handleSelectCF,
         handleResetForm,
+        handleFillDemoData,
         saveMedicalRecord,
         deleteMedicalRecord,
         loginUser,

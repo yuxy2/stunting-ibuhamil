@@ -6,11 +6,14 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Baby,
   BookOpen,
+  Compass,
   Home,
   LayoutDashboard,
   LogIn,
   LogOut,
+  ShieldAlert,
   Stethoscope,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { useStunting } from '@/context/StuntingContext';
@@ -31,7 +34,10 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo & Judul */}
-          <Link href="/" className="flex items-center space-x-3 cursor-pointer">
+          <Link
+            href={isAuthenticated ? '/dashboard' : '/'}
+            className="flex items-center space-x-3 cursor-pointer"
+          >
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md">
               <Baby className="w-6 h-6" />
             </div>
@@ -45,21 +51,9 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Menu Navigasi Utama */}
-          <nav className="hidden md:flex space-x-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
-            <Link
-              href="/"
-              className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
-                pathname === '/'
-                  ? 'bg-white text-emerald-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Home className="w-3.5 h-3.5" />
-              <span>Halaman Pembuka</span>
-            </Link>
-
-            {isAuthenticated && (
+          {/* Menu Navigasi Desktop: Dipisahkan antara Pengunjung Publik vs Pengguna Login */}
+          {isAuthenticated ? (
+            <nav className="hidden md:flex space-x-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
               <Link
                 href="/dashboard"
                 className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
@@ -71,47 +65,101 @@ export default function Navbar() {
                 <LayoutDashboard className="w-3.5 h-3.5" />
                 <span>Dashboard</span>
               </Link>
-            )}
 
-            <Link
-              href="/skrining"
-              className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
-                pathname === '/skrining'
-                  ? 'bg-white text-emerald-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Stethoscope className="w-3.5 h-3.5" />
-              <span>Skrining Ibu Hamil</span>
-            </Link>
+              <Link
+                href="/skrining"
+                className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
+                  pathname === '/skrining'
+                    ? 'bg-white text-emerald-700 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Stethoscope className="w-3.5 h-3.5" />
+                <span>Skrining Ibu Hamil</span>
+              </Link>
 
-            <Link
-              href="/pengetahuan"
-              className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
-                pathname === '/pengetahuan'
-                  ? 'bg-white text-emerald-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Basis Pengetahuan</span>
-            </Link>
+              <Link
+                href="/pengetahuan"
+                className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
+                  pathname === '/pengetahuan'
+                    ? 'bg-white text-emerald-700 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Basis Pengetahuan</span>
+              </Link>
 
-            <Link
-              href="/tentang"
-              className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
-                pathname === '/tentang'
-                  ? 'bg-white text-emerald-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Tim &amp; Laporan</span>
-            </Link>
-          </nav>
+              <Link
+                href="/tentang"
+                className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
+                  pathname === '/tentang'
+                    ? 'bg-white text-emerald-700 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Tim &amp; Laporan</span>
+              </Link>
 
-          {/* Profil Petugas / Tombol Masuk */}
-          <div className="flex items-center space-x-3">
+              <Link
+                href="/"
+                className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
+                  pathname === '/'
+                    ? 'bg-white text-emerald-700 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Home className="w-3.5 h-3.5" />
+                <span>Beranda</span>
+              </Link>
+            </nav>
+          ) : (
+            <nav className="hidden md:flex space-x-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+              <Link
+                href="/"
+                className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
+                  pathname === '/'
+                    ? 'bg-white text-emerald-700 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Home className="w-3.5 h-3.5" />
+                <span>Beranda</span>
+              </Link>
+
+              <Link
+                href="/#cara-kerja"
+                className="px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 text-slate-600 hover:text-slate-900 transition-all"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>Cara Kerja</span>
+              </Link>
+
+              <Link
+                href="/#kategori-risiko"
+                className="px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 text-slate-600 hover:text-slate-900 transition-all"
+              >
+                <ShieldAlert className="w-3.5 h-3.5" />
+                <span>Kategori Risiko</span>
+              </Link>
+
+              <Link
+                href="/tentang"
+                className={`px-3.5 py-1.5 rounded-lg flex items-center space-x-1.5 transition-all ${
+                  pathname === '/tentang'
+                    ? 'bg-white text-emerald-700 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Tentang Kami</span>
+              </Link>
+            </nav>
+          )}
+
+          {/* Profil Pengguna / Tombol Masuk & Daftar */}
+          <div className="flex items-center space-x-2.5">
             {isAuthenticated ? (
               <>
                 <div className="text-right hidden sm:block">
@@ -132,13 +180,22 @@ export default function Navbar() {
                 </button>
               </>
             ) : (
-              <Link
-                href="/login"
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-sm flex items-center space-x-1.5 transition-all active:scale-95"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>Login / Daftar</span>
-              </Link>
+              <>
+                <Link
+                  href="/login"
+                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Masuk</span>
+                </Link>
+                <Link
+                  href="/login?mode=register"
+                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-sm hidden sm:flex items-center space-x-1.5 transition-all active:scale-95"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>Daftar Akun</span>
+                </Link>
+              </>
             )}
           </div>
         </div>
@@ -146,52 +203,97 @@ export default function Navbar() {
 
       {/* Menu Navigasi Mobile */}
       <div className="flex md:hidden px-4 py-2 border-t border-slate-100 bg-white overflow-x-auto space-x-2 text-xs">
-        <Link
-          href="/"
-          className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
-            pathname === '/' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          Pembuka
-        </Link>
-        {isAuthenticated && (
-          <Link
-            href="/dashboard"
-            className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
-              pathname === '/dashboard'
-                ? 'bg-emerald-600 text-white'
-                : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            Dashboard
-          </Link>
+        {isAuthenticated ? (
+          <>
+            <Link
+              href="/dashboard"
+              className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
+                pathname === '/dashboard'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              Dashboard
+            </Link>
+            <Link
+              href="/skrining"
+              className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
+                pathname === '/skrining'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              Skrining
+            </Link>
+            <Link
+              href="/pengetahuan"
+              className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
+                pathname === '/pengetahuan'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              Basis Aturan
+            </Link>
+            <Link
+              href="/tentang"
+              className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
+                pathname === '/tentang'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              Tim Projek
+            </Link>
+            <Link
+              href="/"
+              className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
+                pathname === '/' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              Beranda
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link
+              href="/"
+              className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
+                pathname === '/' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              Beranda
+            </Link>
+            <Link
+              href="/#cara-kerja"
+              className="px-3 py-1 rounded-lg shrink-0 font-medium bg-slate-100 text-slate-700"
+            >
+              Cara Kerja
+            </Link>
+            <Link
+              href="/#kategori-risiko"
+              className="px-3 py-1 rounded-lg shrink-0 font-medium bg-slate-100 text-slate-700"
+            >
+              Kategori Risiko
+            </Link>
+            <Link
+              href="/tentang"
+              className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
+                pathname === '/tentang'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              Tentang Kami
+            </Link>
+            <Link
+              href="/login?mode=register"
+              className="px-3 py-1 rounded-lg shrink-0 font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"
+            >
+              Daftar Akun
+            </Link>
+          </>
         )}
-        <Link
-          href="/skrining"
-          className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
-            pathname === '/skrining' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          Skrining
-        </Link>
-        <Link
-          href="/pengetahuan"
-          className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
-            pathname === '/pengetahuan'
-              ? 'bg-emerald-600 text-white'
-              : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          Basis Aturan
-        </Link>
-        <Link
-          href="/tentang"
-          className={`px-3 py-1 rounded-lg shrink-0 font-medium ${
-            pathname === '/tentang' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          Tim Projek
-        </Link>
       </div>
     </header>
   );
