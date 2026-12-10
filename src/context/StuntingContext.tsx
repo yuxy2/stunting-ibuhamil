@@ -12,18 +12,24 @@ import {
   CASE_BASE,
   DEFAULT_PASIEN,
   DEFAULT_USER_CF,
+  getTrimesterFromWeeks,
   MASTER_GEJALA,
+  MASTER_RULES,
   SAMPLE_DEMO_PASIEN,
   SAMPLE_DEMO_USER_CF,
 } from '@/data/knowledge-base';
+import { calculatePrePregnancyBMI } from '@/lib/inference';
 import { isStaffRole } from '@/lib/roles';
 import {
   CurrentUser,
+  DiagnosisCode,
   Gejala,
   InferenceResult,
   KasusCBR,
   PasienInput,
   PatientRecord,
+  ProductionRule,
+  TrimesterType,
   UserCFMap,
 } from '@/types/stunting';
 
@@ -42,6 +48,19 @@ interface AuthResult {
   message?: string;
 }
 
+export interface RetainCasePayload {
+  namaKasus?: string;
+  usiaIbu: number;
+  trimester?: TrimesterType;
+  usiaKehamilan: number;
+  lila: number;
+  hb: number;
+  gejalaIds: string[];
+  kelas: DiagnosisCode;
+  solusi?: string;
+  patientRecordId?: string;
+}
+
 interface StuntingContextValue {
   isAuthenticated: boolean;
   isStaff: boolean;
@@ -50,6 +69,7 @@ interface StuntingContextValue {
   patientsList: PatientRecord[];
   gejalaList: Gejala[];
   caseList: KasusCBR[];
+  rulesList: ProductionRule[];
   dbConnected: boolean | null;
   isLoadingData: boolean;
   refreshData: () => Promise<void>;
@@ -62,6 +82,8 @@ interface StuntingContextValue {
   handleFillDemoData: () => void;
   saveMedicalRecord: (inferenceResult: InferenceResult) => Promise<PatientRecord>;
   deleteMedicalRecord: (id: string) => Promise<boolean>;
+  retainCaseToCBR: (payload: RetainCasePayload) => Promise<KasusCBR>;
+  deleteRetainedCase: (id: string) => Promise<{ ok: boolean; message?: string }>;
   loginUser: (email: string, password: string) => Promise<AuthResult>;
   registerUser: (payload: RegisterPayload) => Promise<AuthResult>;
   logoutUser: () => Promise<void>;
@@ -72,7 +94,7 @@ interface StuntingContextValue {
 const GUEST_USER: CurrentUser = {
   nama: 'Tamu',
   role: 'Belum Login',
-  umur: 24,
+  umur: 25,
   anakKe: 1,
   instansi: 'Puskesmas Sleman - Unit KIA',
 };
@@ -87,6 +109,7 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
   const [patientsList, setPatientsList] = useState<PatientRecord[]>([]);
   const [gejalaList, setGejalaList] = useState<Gejala[]>(MASTER_GEJALA);
   const [caseList, setCaseList] = useState<KasusCBR[]>(CASE_BASE);
+  const [rulesList, setRulesList] = useState<ProductionRule[]>(MASTER_RULES);
   const [dbConnected, setDbConnected] = useState<boolean | null>(null);
   const [isLoadingData, setIsLoadingData] = useState<boolean>(true);
 
@@ -103,11 +126,11 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
     setToastMessage(msg);
     toastTimerRef.current = setTimeout(() => {
       setToastMessage('');
-    }, 3500);
+    }, 3800);
   }, []);
 
   const syncPasienFromUser = useCallback((user: CurrentUser) => {
-    if (user.role.toLowerCase().includes('pasien') || user.role.toLowerCase().includes('ibu hamil')) {
+    if (!isStaffRole(user.role)) {
       setPasien((prev) => ({
         ...prev,
         nama: prev.nama || user.nama,
@@ -141,6 +164,9 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
         }
         if (Array.isArray(knowledgeJson.cases) && knowledgeJson.cases.length > 0) {
           setCaseList(knowledgeJson.cases);
+        }
+        if (Array.isArray(knowledgeJson.rules) && knowledgeJson.rules.length > 0) {
+          setRulesList(knowledgeJson.rules);
         }
         setDbConnected(true);
       }
@@ -201,6 +227,9 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
         delete updated[kode];
       } else {
         updated[kode] = val;
+        // Cegah gejala anemia berbeda derajat aktif bersamaan
+        if (kode === 'G02') delete updated.G03;
+        if (kode === 'G03') delete updated.G02;
       }
       return updated;
     });
@@ -208,9 +237,7 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
 
   const handleResetForm = useCallback(() => {
     setUserCF({});
-    const isMother =
-      currentUser.role.toLowerCase().includes('pasien') ||
-      currentUser.role.toLowerCase().includes('ibu hamil');
+    const isMother = !isStaffRole(currentUser.role);
     setPasien({
       ...DEFAULT_PASIEN,
       nama: isAuthenticated && isMother ? currentUser.nama : '',
@@ -222,27 +249,43 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
   const handleFillDemoData = useCallback(() => {
     setPasien(SAMPLE_DEMO_PASIEN);
     setUserCF(SAMPLE_DEMO_USER_CF);
-    triggerNotification('Contoh data kasus uji berhasil dimuat ke formulir.');
+    triggerNotification('Contoh data kasus uji (Komplikasi KEK + Anemia) dimuat.');
   }, [triggerNotification]);
 
   const saveMedicalRecord = useCallback(
     async (inferenceResult: InferenceResult): Promise<PatientRecord> => {
+      const imtPra = calculatePrePregnancyBMI(
+        pasien.beratBadanPraHamil,
+        pasien.tinggiBadan
+      );
+      const gejalaAktif = Object.keys(userCF)
+        .filter((k) => (userCF[k] ?? 0) > 0)
+        .sort();
+
       const payload = {
         nama: pasien.nama.trim() || 'Ibu Hamil Anonim',
         usia: pasien.usia,
+        trimester: getTrimesterFromWeeks(pasien.usiaKehamilan),
         usiaKehamilan: pasien.usiaKehamilan,
+        beratBadanPraHamil: pasien.beratBadanPraHamil,
         beratBadan: pasien.beratBadan,
         tinggiBadan: pasien.tinggiBadan,
+        imtPraHamil: imtPra ?? undefined,
+        jarakKehamilan: pasien.jarakKehamilan,
         lila: pasien.lila,
         hb: pasien.hb,
         keluhan: pasien.keluhan,
         userCF,
+        gejalaAktif,
+        activeRules: inferenceResult.targetRulesFired.map((r) => r.kode),
+        escalatedR13: inferenceResult.escalation.triggered,
+        kodeDiagnosis: inferenceResult.finalKode,
         kategori: inferenceResult.finalKategori,
         cfPercent: inferenceResult.finalCFPercent,
         cf: `${inferenceResult.finalCFPercent}%`,
         cbrSimilarity: `${inferenceResult.cbrSimilarityPercent}%`,
         kasusRujukanId: inferenceResult.mostSimilarCase.id,
-        solusi: inferenceResult.mostSimilarCase.solusi,
+        solusi: inferenceResult.protokolTindakLanjut,
       };
 
       const res = await fetch('/api/patients', {
@@ -279,6 +322,50 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
   }, []);
+
+  const retainCaseToCBR = useCallback(
+    async (payload: RetainCasePayload): Promise<KasusCBR> => {
+      const res = await fetch('/api/cases', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.message || 'Gagal melakukan Retain kasus baru ke basis kasus CBR.');
+      }
+      const createdCase: KasusCBR = data.newCase;
+      setCaseList((prev) => [...prev, createdCase]);
+      if (payload.patientRecordId) {
+        setPatientsList((prev) =>
+          prev.map((p) =>
+            p.id === payload.patientRecordId ? { ...p, retainedCaseId: createdCase.id } : p
+          )
+        );
+      }
+      return createdCase;
+    },
+    []
+  );
+
+  const deleteRetainedCase = useCallback(
+    async (id: string): Promise<{ ok: boolean; message?: string }> => {
+      try {
+        const res = await fetch(`/api/cases/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          return { ok: false, message: data.message || 'Gagal menghapus kasus.' };
+        }
+        setCaseList((prev) => prev.filter((c) => c.id !== id));
+        return { ok: true };
+      } catch {
+        return { ok: false, message: 'Gagal menghubungi server.' };
+      }
+    },
+    []
+  );
 
   const loginUser = useCallback(
     async (email: string, password: string): Promise<AuthResult> => {
@@ -355,6 +442,7 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
         patientsList,
         gejalaList,
         caseList,
+        rulesList,
         dbConnected,
         isLoadingData,
         refreshData,
@@ -367,6 +455,8 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
         handleFillDemoData,
         saveMedicalRecord,
         deleteMedicalRecord,
+        retainCaseToCBR,
+        deleteRetainedCase,
         loginUser,
         registerUser,
         logoutUser,

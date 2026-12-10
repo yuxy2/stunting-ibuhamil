@@ -211,9 +211,9 @@ export default function LandingPage() {
                 <span>Pilih Kondisi yang Dialami</span>
               </h4>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Pada daftar indikator gejala (G01–G13), klik tombol tingkat keyakinan (misal:{' '}
-                <em>Cukup Yakin, Yakin,</em> atau <em>Pasti Mengalami</em>) sesuai kondisi tubuh yang
-                dirasakan.
+                Pada daftar 15 indikator tervalidasi (`G01`–`G15`), pilih tingkat keyakinan (
+                <em>Ya / Pasti, Tidak Tahu / Belum Lab,</em> atau <em>Tidak</em>) sesuai kondisi
+                kehamilan yang dirasakan.
               </p>
               <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1">
                 <Sliders className="w-3 h-3 text-teal-500 shrink-0" />
@@ -324,12 +324,12 @@ export default function LandingPage() {
                 <span>P01 • Risiko Tinggi</span>
               </div>
               <h3 className="text-base font-bold text-rose-950">
-                Indikasi KEK Komplikasi &amp; Anemia
+                Komplikasi Gizi Ganda, Hb &lt; 10,0 g/dL, atau Infeksi
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Ditandai dengan LiLA &lt; 23,5 cm bersamaan dengan anemia sedang-berat atau
-                pertambahan berat badan tidak memadai. Memerlukan intervensi dokter spesialis dan PMT
-                intensif.
+                Komplikasi gizi ganda (KEK + anemia / kenaikan BB lambat / riwayat BBLR), anemia
+                sedang–berat (Hb &lt; 10,0 g/dL), atau infeksi/komorbid maternal. Wajib rujuk segera
+                ke Dokter/RS &amp; PMT pangan lokal minimal 120 hari bila KEK.
               </p>
             </div>
 
@@ -339,23 +339,25 @@ export default function LandingPage() {
                 <span>P02 • Risiko Sedang</span>
               </div>
               <h3 className="text-base font-bold text-amber-950">
-                Anemia Ringan atau Usia Berisiko
+                Indikator Abnormal Tunggal atau ≥ 2 Faktor Minor
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Kondisi maternal dengan salah satu indikator abnormal seperti kadar Hb 9-10,9 g/dL,
-                ketidakpatuhan TTD, atau jarak kehamilan terlalu dekat.
+                KEK murni tanpa komplikasi, anemia ringan (Hb 10,0–10,9 g/dL), kenaikan BB lambat
+                tunggal, IMT kurus, atau ≥ 2 faktor minor. Terapi TTD 2×1/hari (evaluasi Hb 4
+                minggu) &amp; PMT lokal 120 hari bila KEK.
               </p>
             </div>
 
             <div className="p-6 rounded-2xl border border-emerald-200 bg-emerald-50/40 space-y-3">
               <div className="flex items-center space-x-2 text-emerald-800 font-bold text-xs uppercase tracking-wider">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                <span>P03 • Pertumbuhan Optimal</span>
+                <span>P03 • Risiko Rendah / Normal</span>
               </div>
               <h3 className="text-base font-bold text-emerald-950">Fisiologis Normal Maternal</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Parameter LiLA normal (≥ 23,5 cm), Hb normal (≥ 11 g/dL), dan kurva berat badan
-                berada dalam rentang pita hijau ideal standar Buku KIA.
+                Seluruh parameter antropometri (LILA ≥ 23,5 cm, pertambahan BB sesuai kurva Buku
+                KIA) dan biokimia darah (Hb ≥ 11,0 g/dL) normal. Lanjutkan pelayanan ANC terpadu
+                rutin, TTD/MMS, dan gizi kaya protein hewani.
               </p>
             </div>
           </div>

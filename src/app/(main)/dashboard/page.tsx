@@ -8,6 +8,7 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
+  BookmarkPlus,
   BookOpen,
   CheckCircle2,
   ClipboardList,
@@ -28,8 +29,9 @@ import {
   X,
 } from 'lucide-react';
 import PregnantMotherIllustration from '@/components/PregnantMotherIllustration';
+import { getTrimesterFromWeeks, MASTER_DIAGNOSIS } from '@/data/knowledge-base';
 import { useStunting } from '@/context/StuntingContext';
-import { PatientRecord } from '@/types/stunting';
+import { DiagnosisCode, PatientRecord } from '@/types/stunting';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -44,6 +46,7 @@ export default function DashboardPage() {
     isLoadingData,
     refreshData,
     deleteMedicalRecord,
+    retainCaseToCBR,
     triggerNotification,
   } = useStunting();
 
@@ -52,6 +55,7 @@ export default function DashboardPage() {
   const [selectedPatient, setSelectedPatient] = useState<PatientRecord | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [retainingPatientId, setRetainingPatientId] = useState<string | null>(null);
 
   // Modal Tambah Akun Petugas KIA (khusus Petugas KIA)
   const [showAddStaffModal, setShowAddStaffModal] = useState<boolean>(false);
@@ -558,7 +562,7 @@ export default function DashboardPage() {
                       <td className="py-3.5 px-4">
                         <span
                           className={
-                            item.hb < 9.0
+                            item.hb < 10.0
                               ? 'text-rose-600 font-bold'
                               : item.hb < 11.0
                               ? 'text-amber-600 font-bold'
@@ -748,7 +752,7 @@ export default function DashboardPage() {
               <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
                 <div className="flex items-center gap-2 font-bold text-emerald-950">
                   <HeartHandshake className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <span>Rekomendasi Tindakan &amp; Gizi Maternal</span>
+                  <span>Protokol Tindak Lanjut Klinis</span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                   {resolvePatientSolution(selectedPatient)}
@@ -756,22 +760,88 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5 print:hidden">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Printer className="w-4 h-4" />
-                <span>Cetak</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedPatient(null)}
-                className="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
-              >
-                Selesai
-              </button>
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+              <div>
+                {isStaff && (
+                  <button
+                    type="button"
+                    disabled={
+                      Boolean(selectedPatient.retainedCaseId) ||
+                      retainingPatientId === selectedPatient.id
+                    }
+                    onClick={async () => {
+                      const kelas: DiagnosisCode =
+                        selectedPatient.kodeDiagnosis ||
+                        (selectedPatient.kategori.includes('Tinggi')
+                          ? 'P01'
+                          : selectedPatient.kategori.includes('Sedang')
+                          ? 'P02'
+                          : 'P03');
+                      setRetainingPatientId(selectedPatient.id);
+                      try {
+                        const created = await retainCaseToCBR({
+                          namaKasus: `${selectedPatient.nama} (${
+                            selectedPatient.trimester ||
+                            getTrimesterFromWeeks(selectedPatient.usiaKehamilan)
+                          } - ${MASTER_DIAGNOSIS[kelas].nama})`,
+                          usiaIbu: selectedPatient.usia,
+                          trimester:
+                            selectedPatient.trimester ||
+                            getTrimesterFromWeeks(selectedPatient.usiaKehamilan),
+                          usiaKehamilan: selectedPatient.usiaKehamilan,
+                          lila: selectedPatient.lila,
+                          hb: selectedPatient.hb,
+                          gejalaIds: selectedPatient.gejalaAktif || [],
+                          kelas,
+                          patientRecordId: selectedPatient.id,
+                        });
+                        setSelectedPatient((prev) =>
+                          prev ? { ...prev, retainedCaseId: created.id } : null
+                        );
+                        triggerNotification(
+                          `Pasien berhasil di-Retain ke Basis Kasus CBR sebagai ${created.id}!`
+                        );
+                      } catch (err) {
+                        triggerNotification(
+                          err instanceof Error ? err.message : 'Gagal Retain kasus.'
+                        );
+                      } finally {
+                        setRetainingPatientId(null);
+                      }
+                    }}
+                    className="h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {retainingPatientId === selectedPatient.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <BookmarkPlus className="w-4 h-4" />
+                    )}
+                    <span>
+                      {selectedPatient.retainedCaseId
+                        ? `Sudah Di-Retain (${selectedPatient.retainedCaseId})`
+                        : '+ Retain ke Basis Kasus CBR'}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Cetak</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPatient(null)}
+                  className="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                >
+                  Selesai
+                </button>
+              </div>
             </div>
           </div>
         </div>

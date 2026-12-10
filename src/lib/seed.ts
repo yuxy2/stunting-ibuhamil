@@ -1,6 +1,17 @@
 import { getDatabase } from '@/lib/mongodb';
-import { CASE_BASE, INITIAL_PATIENTS, MASTER_GEJALA } from '@/data/knowledge-base';
-import { CurrentUser, Gejala, KasusCBR, PatientRecord } from '@/types/stunting';
+import {
+  CASE_BASE,
+  INITIAL_PATIENTS,
+  MASTER_GEJALA,
+  MASTER_RULES,
+} from '@/data/knowledge-base';
+import {
+  CurrentUser,
+  Gejala,
+  KasusCBR,
+  PatientRecord,
+  ProductionRule,
+} from '@/types/stunting';
 
 export interface UserDocument extends CurrentUser {
   email: string;
@@ -9,29 +20,60 @@ export interface UserDocument extends CurrentUser {
 }
 
 declare global {
-  var _mongoSeededPromise: Promise<void> | undefined;
+  var _mongoSeededV2Promise: Promise<void> | undefined;
 }
 
 async function runSeed(): Promise<void> {
   const db = await getDatabase();
 
-  // 1. Seed Gejala (G01 - G13)
+  // 1. Seed / Migrasi Otomatis 15 Indikator Klinis Tervalidasi (G01 - G15)
   const gejalaCol = db.collection<Gejala>('gejala');
+  const existingG01 = await gejalaCol.findOne({ kode: 'G01' });
+  const existingG15 = await gejalaCol.findOne({ kode: 'G15' });
   const gejalaCount = await gejalaCol.countDocuments();
-  if (gejalaCount === 0) {
+
+  if (
+    gejalaCount !== MASTER_GEJALA.length ||
+    !existingG15 ||
+    !existingG01 ||
+    existingG01.bobotCBR !== 1.0 ||
+    !existingG01.pertanyaan
+  ) {
+    await gejalaCol.deleteMany({});
     await gejalaCol.insertMany(MASTER_GEJALA.map((item) => ({ ...item })));
     await gejalaCol.createIndex({ kode: 1 }, { unique: true });
   }
 
-  // 2. Seed Basis Kasus CBR (KASUS-001 - KASUS-005)
+  // 2. Seed / Migrasi Otomatis 13 Aturan Produksi (R01 - R13)
+  const rulesCol = db.collection<ProductionRule>('rules');
+  const rulesCount = await rulesCol.countDocuments();
+  if (rulesCount !== MASTER_RULES.length) {
+    await rulesCol.deleteMany({});
+    await rulesCol.insertMany(MASTER_RULES.map((item) => ({ ...item })));
+    await rulesCol.createIndex({ kode: 1 }, { unique: true });
+  }
+
+  // 3. Seed / Migrasi Otomatis 15 Basis Kasus CBR Tervalidasi (C01 - C15)
+  // Menghapus format lama KASUS-001..005 namun tetap mempertahankan kasus Retain C16+
   const casesCol = db.collection<KasusCBR>('cases');
-  const casesCount = await casesCol.countDocuments();
-  if (casesCount === 0) {
-    await casesCol.insertMany(CASE_BASE.map((item) => ({ ...item })));
+  await casesCol.deleteMany({ id: { $regex: '^KASUS-' } });
+
+  const c01 = await casesCol.findOne({ id: 'C01' });
+  const c15 = await casesCol.findOne({ id: 'C15' });
+  if (!c01 || !c15 || !c01.kelas) {
+    await casesCol.bulkWrite(
+      CASE_BASE.map((item) => ({
+        updateOne: {
+          filter: { id: item.id },
+          update: { $set: { ...item } },
+          upsert: true,
+        },
+      }))
+    );
     await casesCol.createIndex({ id: 1 }, { unique: true });
   }
 
-  // 3. Seed Rekam Medis Awal (PAS-001 - PAS-004)
+  // 4. Seed Rekam Medis Awal (PAS-001 - PAS-004) bila koleksi masih kosong
   const patientsCol = db.collection<PatientRecord>('patients');
   const patientsCount = await patientsCol.countDocuments();
   if (patientsCount === 0) {
@@ -43,19 +85,32 @@ async function runSeed(): Promise<void> {
     await patientsCol.insertMany(initialDocs);
     await patientsCol.createIndex({ id: 1 }, { unique: true });
     await patientsCol.createIndex({ createdAt: -1 });
+  } else {
+    // Perbarui metadata 4 data contoh awal PAS-001..PAS-004 jika masih memakai label lama
+    const oldSample = await patientsCol.findOne({ id: 'PAS-001', kodeDiagnosis: { $exists: false } });
+    if (oldSample) {
+      await patientsCol.bulkWrite(
+        INITIAL_PATIENTS.map((item) => ({
+          updateOne: {
+            filter: { id: item.id, ownerEmail: { $exists: false } },
+            update: { $set: { ...item } },
+          },
+        }))
+      );
+    }
   }
 
-  // 4. Pastikan indeks unik email pada koleksi users (tanpa password demo bawaan)
+  // 5. Pastikan indeks unik email pada koleksi users
   const usersCol = db.collection<UserDocument>('users');
   await usersCol.createIndex({ email: 1 }, { unique: true });
 }
 
 export async function ensureDatabaseSeeded(): Promise<void> {
-  if (!global._mongoSeededPromise) {
-    global._mongoSeededPromise = runSeed().catch((err) => {
-      global._mongoSeededPromise = undefined;
+  if (!global._mongoSeededV2Promise) {
+    global._mongoSeededV2Promise = runSeed().catch((err) => {
+      global._mongoSeededV2Promise = undefined;
       throw err;
     });
   }
-  return global._mongoSeededPromise;
+  return global._mongoSeededV2Promise;
 }
