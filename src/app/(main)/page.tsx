@@ -22,10 +22,12 @@ import {
   UserPlus,
 } from 'lucide-react';
 import PregnantMotherIllustration from '@/components/PregnantMotherIllustration';
+import ViewModeToggle from '@/components/ViewModeToggle';
 import { useStunting } from '@/context/StuntingContext';
 
 export default function LandingPage() {
-  const { isAuthenticated } = useStunting();
+  const { isAuthenticated, viewMode } = useStunting();
+  const isAwam = viewMode === 'awam';
 
   const skriningHref = isAuthenticated ? '/skrining' : '/login?next=/skrining';
   const registerHref = isAuthenticated ? '/skrining' : '/login?mode=register&next=/skrining';
@@ -45,14 +47,24 @@ export default function LandingPage() {
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
-              Yakin Janin Tumbuh Sehat Tanpa Risiko Stunting?
+              {isAwam
+                ? 'Kawal Si Kecil Tumbuh Sehat Bebas Stunting Sejak Dalam Kandungan'
+                : 'Sistem Pakar Deteksi Dini Risiko Stunting Ibu Hamil'}
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-              Deteksi dini kondisi Kurang Energi Kronis (KEK), anemia gestasional, dan faktor
-              penghambat tumbuh kembang janin sejak masa prenatal menggunakan kombinasi presisi{' '}
-              <strong>Case-Based Reasoning</strong> dan <strong>Certainty Factor</strong>.
+              {isAwam
+                ? 'Cek kondisi gizi kehamilan dengan mudah menggunakan catatan Buku Pink (Buku KIA) dalam 4 langkah singkat. Dapatkan panduan makan sehat dan checklist kontrol untuk dibawa ke Bidan.'
+                : 'Deteksi dini Kurang Energi Kronis (KEK), anemia gestasional, dan faktor risiko intrauterin menggunakan kombinasi tervalidasi Rule-Based Certainty Factor (R01–R13) dan Weighted Nearest Neighbor CBR (C01–C15).'}
             </p>
+
+            {/* Pilihan Mode Tampilan Ganda langsung di Halaman Awal */}
+            <div className="pt-1 flex flex-col items-center lg:items-start gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                Pilih Mode Tampilan Sesuai Kebutuhan Anda:
+              </span>
+              <ViewModeToggle theme="dark" />
+            </div>
 
             <div className="pt-2 flex flex-wrap gap-3.5 justify-center lg:justify-start">
               {isAuthenticated ? (

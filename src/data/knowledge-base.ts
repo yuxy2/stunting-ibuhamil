@@ -12,13 +12,23 @@ import {
 } from '@/types/stunting';
 
 // ============================================================================
-// 1. KLASIFIKASI KELUARAN (DIAGNOSIS P01 - P03) & PROTOKOL TINDAK LANJUT KLINIS
+// 1. KLASIFIKASI KELUARAN (DIAGNOSIS P01 - P03), BAHASA AWAM EMPATIK & PROTOKOL
 // ============================================================================
 export const MASTER_DIAGNOSIS: Record<DiagnosisCode, DiagnosisInfo> = {
   P01: {
     kode: 'P01',
     nama: 'Risiko Tinggi',
     labelLengkap: 'P01 — Risiko Tinggi',
+    judulAwam: 'Perlu Segera Konsultasi ke Dokter / Puskesmas',
+    pesanEmpatik:
+      'Ibu tidak perlu panik. Hasil ini membantu Ibu mengetahui lebih awal bahwa tubuh Ibu dan si Kecil membutuhkan pendampingan medis ekstra agar pertumbuhan janin tetap terjaga dengan aman.',
+    checklistPraktis: [
+      'Bawa Buku KIA (Buku Pink) dan ringkasan ini ke Dokter / Puskesmas dalam minggu ini.',
+      'Tanyakan ke Bidan/Dokter mengenai pemeriksaan darah (Hb) lanjutan atau rujukan pemeriksaan USG.',
+      'Konsumsi Makanan Tambahan (PMT) padat gizi & lauk protein hewani (telur, ikan, ayam, hati, daging) setiap kali makan.',
+      'Minum Tablet Tambah Darah (TTD) / vitamin sesuai dosis khusus yang dianjurkan Dokter (hindari minum bersama teh/kopi).',
+      'Istirahat cukup dan catat setiap keluhan untuk disampaikan saat kontrol berikutnya.',
+    ],
     kriteria:
       'Komplikasi gizi ganda (KEK + anemia / BB tidak memadai / riwayat BBLR), anemia sedang–berat (Hb < 10,0 g/dL), atau infeksi/komorbid maternal.',
     protokol:
@@ -30,6 +40,16 @@ export const MASTER_DIAGNOSIS: Record<DiagnosisCode, DiagnosisInfo> = {
     kode: 'P02',
     nama: 'Risiko Sedang',
     labelLengkap: 'P02 — Risiko Sedang',
+    judulAwam: 'Perlu Perhatian & Perbaikan Gizi Rutin',
+    pesanEmpatik:
+      'Kabar baiknya, kondisi ini terdeteksi sejak dini sehingga sangat bisa diperbaiki dengan meningkatkan asupan makanan bergizi harian, rutin minum vitamin, dan kontrol teratur ke Bidan.',
+    checklistPraktis: [
+      'Tunjukkan hasil ringkasan ini kepada Bidan di Posyandu atau Puskesmas pada jadwal kontrol terdekat.',
+      'Tambahkan minimal 1–2 porsi lauk protein hewani (telur, ikan, ayam, daging) pada menu makan harian Ibu.',
+      'Pasang pengingat di ponsel untuk minum Tablet Tambah Darah (TTD) / vitamin setiap malam bersama air putih atau air jeruk.',
+      'Pantau kenaikan berat badan dan ukuran lingkar lengan (LILA) di Buku Pink setiap bulan.',
+      'Jika sebelumnya ada cek Hb ringan (10,0–10,9 g/dL), jadwalkan cek Hb ulang setelah 4 minggu.',
+    ],
     kriteria:
       'Satu indikator abnormal tunggal (KEK murni tanpa komplikasi, anemia ringan Hb 10,0–10,9 g/dL, pertambahan BB lambat tunggal, IMT pra-hamil kurus) atau akumulasi ≥ 2 faktor risiko minor.',
     protokol:
@@ -41,6 +61,15 @@ export const MASTER_DIAGNOSIS: Record<DiagnosisCode, DiagnosisInfo> = {
     kode: 'P03',
     nama: 'Risiko Rendah / Normal',
     labelLengkap: 'P03 — Risiko Rendah / Normal',
+    judulAwam: 'Kondisi Baik, Pertahankan Pola Sehat',
+    pesanEmpatik:
+      'Selamat, Ibu! Catatan ukuran tubuh, pemeriksaan darah, dan kebiasaan harian Ibu saat ini sudah sangat baik untuk mendukung tumbuh kembang janin yang sehat bebas stunting.',
+    checklistPraktis: [
+      'Pertahankan pola makan gizi seimbang dengan lauk protein hewani, sayur, buah, dan air putih yang cukup.',
+      'Tetap lanjutkan minum 1 Tablet Tambah Darah (TTD) / vitamin kehamilan setiap hari secara rutin.',
+      'Ikuti jadwal periksa kehamilan (ANC) rutin minimal 6 kali selama masa kehamilan di Bidan/Puskesmas.',
+      'Jaga lingkungan rumah tetap bersih dan bebas dari paparan asap rokok.',
+    ],
     kriteria:
       'Seluruh parameter antropometri (LILA ≥ 23,5 cm, pertambahan BB sesuai kurva Buku KIA) dan biokimia darah (Hb ≥ 11,0 g/dL) berada dalam batas normal.',
     protokol:
@@ -51,7 +80,7 @@ export const MASTER_DIAGNOSIS: Record<DiagnosisCode, DiagnosisInfo> = {
 };
 
 // ============================================================================
-// 2. DAFTAR 15 GEJALA / INDIKATOR KLINIS & BOBOT CBR TERVALIDASI PAKAR (G01–G15)
+// 2. DAFTAR 15 GEJALA / INDIKATOR KLINIS & TERJEMAHAN BAHASA AWAM (G01–G15)
 // ============================================================================
 export const MASTER_GEJALA: Gejala[] = [
   {
@@ -61,6 +90,9 @@ export const MASTER_GEJALA: Gejala[] = [
       'Indikasi Kurang Energi Kronis (KEK) maternal yang menghambat suplai makronutrien janin.',
     pertanyaan: 'Apakah ukuran Lingkar Lengan Atas (LILA) kurang dari 23,5 cm?',
     bantuan: 'Otomatis terdeteksi dari input angka LILA Buku KIA (pilih 0.5 bila belum diukur).',
+    pertanyaan_awam: 'Ukuran lingkar lengan kiri atas (LILA) kurang dari 23,5 cm',
+    bantuan_info:
+      'Cara melihat di Buku Pink (Buku KIA): buka halaman catatan pemeriksaan ibu hamil oleh bidan, cari kolom bertuliskan "LILA (cm)". Ukuran normal ibu hamil adalah minimal 23,5 cm.',
     kategori: 'Antropometri Utama',
     bobotCBR: 1.0,
     isAutoDetectable: true,
@@ -71,7 +103,10 @@ export const MASTER_GEJALA: Gejala[] = [
     deskripsi:
       'Anemia maternal derajat sedang hingga berat yang berisiko memicu hipoksia uteroplasenta.',
     pertanyaan: 'Apakah kadar Hemoglobin (Hb) darah kurang dari 10,0 g/dL?',
-    bantuan: 'Otomatis terdeteksi dari hasil cek lab Hb (pilih Tidak Tahu 0.5 jika belum cek lab).',
+    bantuan: 'Otomatis terdeteksi dari hasil cek lab Hb.',
+    pertanyaan_awam: 'Hasil cek darah Hb cukup rendah (di bawah 10,0 g/dL)',
+    bantuan_info:
+      'Cara melihat di Buku Pink: lihat bagian pemeriksaan laboratorium atau kolom "Hb (g/dL)". Angka di bawah 10,0 menandakan kurang darah (anemia) yang membutuhkan penanganan dokter.',
     kategori: 'Biokimia Utama',
     bobotCBR: 1.0,
     isAutoDetectable: true,
@@ -82,7 +117,10 @@ export const MASTER_GEJALA: Gejala[] = [
     deskripsi:
       'Anemia derajat ringan pada kehamilan yang memerlukan peningkatan terapi TTD/MMS.',
     pertanyaan: 'Apakah kadar Hemoglobin (Hb) berada pada rentang 10,0 – 10,9 g/dL?',
-    bantuan: 'Otomatis terdeteksi dari hasil cek lab Hb (pilih Tidak Tahu 0.5 jika belum cek lab).',
+    bantuan: 'Otomatis terdeteksi dari hasil cek lab Hb.',
+    pertanyaan_awam: 'Hasil cek darah Hb sedikit di bawah normal (10,0 sampai 10,9 g/dL)',
+    bantuan_info:
+      'Cara melihat di Buku Pink: lihat kolom "Hb (g/dL)". Kadar Hb normal ibu hamil minimal 11,0 g/dL. Jika belum pernah cek darah di lab Puskesmas, pilih "Belum Periksa / Tidak Tahu".',
     kategori: 'Biokimia Sedang',
     bobotCBR: 0.8,
     isAutoDetectable: true,
@@ -94,6 +132,10 @@ export const MASTER_GEJALA: Gejala[] = [
       'Kenaikan berat badan ibu berada di bawah kurva target pertambahan BB kehamilan Buku KIA.',
     pertanyaan: 'Apakah pertambahan berat badan selama hamil di bawah grafik kurva Buku KIA?',
     bantuan: 'Lihat grafik kenaikan BB di Buku KIA; pilih Ya bila kenaikan BB lambat/tetap.',
+    pertanyaan_awam:
+      'Berat badan Ibu sulit naik atau berada di bawah garis grafik pada Buku Pink',
+    bantuan_info:
+      'Cara melihat di Buku Pink: buka halaman "Grafik Peningkatan Berat Badan Ibu Hamil". Pilih "Ya, Sesuai" jika titik timbangan berada di bawah area/pita grafik yang dianjurkan bidan, atau berat badan tidak naik dari bulan lalu.',
     kategori: 'Antropometri Dinamis',
     bobotCBR: 0.9,
   },
@@ -104,6 +146,9 @@ export const MASTER_GEJALA: Gejala[] = [
       'Indeks Massa Tubuh ibu sebelum hamil berada di bawah 18,5 kg/m² (cadangan gizi awal rendah).',
     pertanyaan: 'Apakah sebelum hamil tubuh Ibu tergolong kurus (IMT Pra-Hamil < 18,5 kg/m²)?',
     bantuan: 'Otomatis dihitung dari Berat Badan Pra-Hamil & Tinggi Badan Ibu.',
+    pertanyaan_awam: 'Sebelum hamil, berat badan Ibu tergolong sangat kurus dibanding tinggi badan',
+    bantuan_info:
+      'Tidak perlu menghitung sendiri! Cukup isi Tinggi Badan dan Berat Badan sebelum hamil pada Langkah 1, sistem akan menghitung otomatis apakah Indeks Massa Tubuh (IMT) Ibu di bawah 18,5.',
     kategori: 'Antropometri Awal',
     bobotCBR: 0.8,
     isAutoDetectable: true,
@@ -115,6 +160,9 @@ export const MASTER_GEJALA: Gejala[] = [
       'Perawakan ibu pendek (< 145 cm) yang berkorelasi dengan risiko restriksi pertumbuhan janin.',
     pertanyaan: 'Apakah tinggi badan Ibu kurang dari 145 cm?',
     bantuan: 'Otomatis terdeteksi dari input angka Tinggi Badan Ibu.',
+    pertanyaan_awam: 'Tinggi badan Ibu kurang dari 145 cm',
+    bantuan_info:
+      'Cara melihat di Buku Pink: lihat catatan "Tinggi Badan (TB)" pada halaman identitas atau pemeriksaan pertama kehamilan.',
     kategori: 'Konstitusional',
     bobotCBR: 0.7,
     isAutoDetectable: true,
@@ -125,7 +173,11 @@ export const MASTER_GEJALA: Gejala[] = [
     deskripsi:
       'Riwayat obstetri pernah melahirkan bayi Berat Badan Lahir Rendah (< 2.500 g) atau kurang bulan.',
     pertanyaan: 'Apakah Ibu pernah melahirkan bayi BBLR (< 2.500 gram) atau prematur sebelumnya?',
-    bantuan: 'Pilih Tidak bila ini merupakan kehamilan pertama atau bayi sebelumnya lahir ≥ 2.500 g.',
+    bantuan: 'Pilih Tidak bila ini kehamilan pertama atau bayi sebelumnya lahir ≥ 2.500 g.',
+    pertanyaan_awam:
+      'Pernah melahirkan anak sebelumnya dengan berat lahir kecil (di bawah 2,5 kg) atau lahir prematur (belum cukup bulan)',
+    bantuan_info:
+      'Jika saat ini adalah kehamilan pertama Ibu, atau anak sebelumnya lahir cukup bulan dengan berat 2,5 kg ke atas, silakan pilih "Tidak".',
     kategori: 'Riwayat Obstetri',
     bobotCBR: 0.8,
   },
@@ -136,16 +188,21 @@ export const MASTER_GEJALA: Gejala[] = [
       'Mual dan muntah hebat terus-menerus hingga mengganggu asupan makan, cairan, dan berat badan.',
     pertanyaan: 'Apakah Ibu mengalami mual muntah berat (Hiperemesis) hingga sulit makan/minum?',
     bantuan: 'Pilih Ya jika muntah berat sampai asupan gizi harian tidak bisa masuk.',
+    pertanyaan_awam: 'Mual dan muntah sangat berat hingga sulit makan atau minum',
+    bantuan_info:
+      'Mual ringan di pagi hari adalah hal wajar. Pilih "Ya, Sesuai" hanya bila Ibu muntah terus-menerus sampai makanan dan minuman sulit masuk serta tubuh terasa sangat lemas.',
     kategori: 'Klinis Akut',
     bobotCBR: 0.8,
   },
   {
     kode: 'G09',
     nama: 'Usia hamil terlalu muda (< 20 tahun) atau terlalu tua (> 35 tahun)',
-    deskripsi:
-      'Kehamilan pada usia remaja (< 20 tahun) atau usia lanjut (> 35 tahun).',
+    deskripsi: 'Kehamilan pada usia remaja (< 20 tahun) atau usia lanjut (> 35 tahun).',
     pertanyaan: 'Apakah usia Ibu saat ini kurang dari 20 tahun atau lebih dari 35 tahun?',
     bantuan: 'Otomatis terdeteksi dari input angka Usia Ibu.',
+    pertanyaan_awam: 'Usia Ibu saat hamil ini di bawah 20 tahun atau di atas 35 tahun',
+    bantuan_info:
+      'Terdeteksi otomatis dari angka usia Ibu di Langkah 1. Kehamilan di bawah 20 tahun atau di atas 35 tahun membutuhkan pemantauan nutrisi lebih ekstra.',
     kategori: 'Demografis',
     bobotCBR: 0.8,
     catatanPakar: 'Revisi Pakar dari 0.6',
@@ -157,7 +214,10 @@ export const MASTER_GEJALA: Gejala[] = [
     deskripsi:
       'Jarak antar-persalinan kurang dari 2 tahun sehingga cadangan nutrisi ibu belum pulih optimal.',
     pertanyaan: 'Apakah jarak kehamilan ini kurang dari 2 tahun dari persalinan terakhir?',
-    bantuan: 'Otomatis terdeteksi dari input jarak kehamilan (pilih Tidak jika kehamilan pertama).',
+    bantuan: 'Otomatis terdeteksi dari input jarak kehamilan.',
+    pertanyaan_awam: 'Jarak kehamilan ini kurang dari 2 tahun sejak melahirkan anak terakhir',
+    bantuan_info:
+      'Dihitung dari usia anak sebelumnya saat Ibu mulai hamil kembali. Jika ini kehamilan pertama Ibu, pilih "Kehamilan Pertama / Tidak".',
     kategori: 'Reproduksi',
     bobotCBR: 0.8,
     catatanPakar: 'Revisi Pakar dari 0.6',
@@ -169,7 +229,11 @@ export const MASTER_GEJALA: Gejala[] = [
     deskripsi:
       'Konsumsi suplemen Tablet Tambah Darah (TTD) atau Multiple Micronutrient Supplement (MMS) tidak rutin.',
     pertanyaan: 'Apakah Ibu jarang / tidak rutin meminum Tablet Tambah Darah (TTD/MMS)?',
-    bantuan: 'Pilih Ya apabila sering lupa atau tidak rutin minum suplemen sesuai jadwal trimester.',
+    bantuan: 'Pilih Ya apabila sering lupa atau tidak rutin minum suplemen.',
+    pertanyaan_awam:
+      'Sering lupa atau tidak rutin minum Tablet Tambah Darah (vitamin penambah darah) setiap hari',
+    bantuan_info:
+      'Bidan/Puskesmas memberikan Tablet Tambah Darah (TTD) atau vitamin MMS untuk diminum rutin 1 tablet setiap hari. Pilih "Ya, Sesuai" jika Ibu sering lupa atau jarang meminumnya.',
     kategori: 'Perilaku Gizi',
     bobotCBR: 0.5,
   },
@@ -178,8 +242,13 @@ export const MASTER_GEJALA: Gejala[] = [
     nama: 'Penyakit infeksi / komorbid maternal (ISK, malaria, TBC, cacingan, hipertensi)',
     deskripsi:
       'Adanya penyakit infeksi kronis/akut atau komorbid maternal yang menghambat transfer nutrisi plasenta.',
-    pertanyaan: 'Apakah Ibu sedang mengalami penyakit infeksi / komorbid (ISK, TBC, malaria, cacingan, dll.)?',
-    bantuan: 'Pilih Tidak Tahu (0.5) bila ada keluhan curiga infeksi namun belum diperiksa dokter/lab.',
+    pertanyaan:
+      'Apakah Ibu sedang mengalami penyakit infeksi / komorbid (ISK, TBC, malaria, cacingan, dll.)?',
+    bantuan: 'Pilih Belum Periksa / Tidak Tahu bila ada keluhan curiga infeksi namun belum cek lab.',
+    pertanyaan_awam:
+      'Sedang mengalami penyakit infeksi (seperti nyeri/anyang-anyangan saat buang air kecil, TBC, malaria, atau cacingan)',
+    bantuan_info:
+      'Infeksi pada masa hamil dapat menyerap nutrisi yang seharusnya untuk janin. Pilih "Belum Periksa / Tidak Tahu" jika ada keluhan demam/nyeri kencing tetapi belum diperiksa ke dokter.',
     kategori: 'Klinis Penyerta',
     bobotCBR: 0.9,
   },
@@ -188,8 +257,13 @@ export const MASTER_GEJALA: Gejala[] = [
     nama: 'Paparan asap rokok aktif maupun pasif di dalam rumah',
     deskripsi:
       'Paparan nikotin dan karbon monoksida dari asap rokok yang menurunkan aliran oksigen plasenta.',
-    pertanyaan: 'Apakah Ibu terpapar asap rokok (baik perokok aktif maupun asap rokok anggota keluarga di rumah)?',
-    bantuan: 'Pilih Ya jika ada anggota keluarga yang sering merokok di dekat Ibu / di dalam rumah.',
+    pertanyaan:
+      'Apakah Ibu terpapar asap rokok (baik perokok aktif maupun asap rokok anggota keluarga di rumah)?',
+    bantuan: 'Pilih Ya jika ada anggota keluarga yang sering merokok di dekat Ibu.',
+    pertanyaan_awam:
+      'Sering terpapar asap rokok di dalam rumah atau lingkungan sehari-hari',
+    bantuan_info:
+      'Pilih "Ya, Sesuai" apabila suami atau anggota keluarga sering merokok di dalam rumah/dekat Ibu (perokok pasif), karena asap rokok dapat menghambat aliran oksigen dan gizi ke janin.',
     kategori: 'Lingkungan',
     bobotCBR: 0.8,
     catatanPakar: 'Revisi Pakar dari 0.5',
@@ -198,9 +272,14 @@ export const MASTER_GEJALA: Gejala[] = [
     kode: 'G14',
     nama: 'Hipoalbuminemia / tanda klinis kekurangan asupan protein hewani kronis',
     deskripsi:
-      'Rendahnya kadar albumin serum atau pola makan sangat minim protein hewani (telur, ikan, ayam, daging) secara kronis.',
-    pertanyaan: 'Apakah terdapat hipoalbuminemia lab atau pola makan sangat kurang protein hewani (ikan/telur/daging)?',
-    bantuan: 'Pilih Ya jika hasil lab albumin rendah atau sangat jarang mengonsumsi lauk protein hewani.',
+      'Rendahnya kadar albumin serum atau pola makan sangat minim protein hewani secara kronis.',
+    pertanyaan:
+      'Apakah terdapat hipoalbuminemia lab atau pola makan sangat kurang protein hewani (ikan/telur/daging)?',
+    bantuan: 'Pilih Ya jika sangat jarang mengonsumsi lauk protein hewani.',
+    pertanyaan_awam:
+      'Jarang mengonsumsi lauk berprotein hewani (seperti telur, ikan, ayam, atau daging) dalam menu makan harian',
+    bantuan_info:
+      'Lauk hewani (telur, ikan, ayam, hati, daging, susu) penting untuk mencegah stunting janin. Pilih "Ya, Sesuai" jika Ibu sangat jarang makan lauk hewani setiap harinya.',
     kategori: 'Biokimia / Asupan',
     bobotCBR: 0.7,
   },
@@ -209,8 +288,13 @@ export const MASTER_GEJALA: Gejala[] = [
     nama: 'Kondisi ibu hamil dengan Hipertensi / Pre-Eklamsia',
     deskripsi:
       'Tekanan darah tinggi (≥ 140/90 mmHg) pada kehamilan atau tanda pre-eklamsia yang mengganggu perfusi uteroplasenta.',
-    pertanyaan: 'Apakah tekanan darah Ibu tinggi (Hipertensi ≥ 140/90 mmHg) atau didiagnosis Pre-Eklamsia?',
-    bantuan: 'Indikator baru catatan pakar klinis; cek catatan tekanan darah di Buku KIA.',
+    pertanyaan:
+      'Apakah tekanan darah Ibu tinggi (Hipertensi ≥ 140/90 mmHg) atau didiagnosis Pre-Eklamsia?',
+    bantuan: 'Cek catatan tekanan darah di Buku KIA.',
+    pertanyaan_awam:
+      'Tekanan darah (tensi) tinggi saat periksa hamil (140/90 atau lebih) atau diberitahu bidan ada gejala Pre-Eklamsia',
+    bantuan_info:
+      'Cara melihat di Buku Pink: cek kolom "Tekanan Darah (TD)". Tensi normal umumnya sekitar 110/70 hingga 120/80 mmHg. Pilih "Ya, Sesuai" bila tensi mencapai 140/90 atau lebih.',
     kategori: 'Klinis Penyerta / Obstetri',
     bobotCBR: 0.5,
     catatanPakar: 'Indikator Baru Hasil Catatan Pakar',
@@ -315,26 +399,26 @@ export const MASTER_RULES: ProductionRule[] = [
 ];
 
 // ============================================================================
-// 4. SKALA CERTAINTY FACTOR PENGGUNA (CF_USER) TERVALIDASI
+// 4. SKALA PILIHAN KEYAKINAN PENGGUNA (KARTU RAMAH PENGGUNA & CF_USER)
 // ============================================================================
 export const CF_USER_OPTIONS: CFUserOption[] = [
+  {
+    label: 'Ya, Sesuai (CF: 1.0)',
+    shortLabel: 'Ya, Sesuai',
+    value: 1.0,
+    badge: 'bg-emerald-50 text-emerald-700',
+  },
+  {
+    label: 'Belum Periksa / Tidak Tahu (CF: 0.5)',
+    shortLabel: 'Belum Periksa / Tidak Tahu',
+    value: 0.5,
+    badge: 'bg-amber-50 text-amber-800',
+  },
   {
     label: 'Tidak (CF: 0.0)',
     shortLabel: 'Tidak',
     value: 0.0,
     badge: 'bg-slate-100 text-slate-700',
-  },
-  {
-    label: 'Tidak Tahu / Belum Periksa Lab (CF: 0.5)',
-    shortLabel: 'Tidak Tahu / Belum Lab',
-    value: 0.5,
-    badge: 'bg-amber-50 text-amber-800',
-  },
-  {
-    label: 'Ya / Pasti (CF: 1.0)',
-    shortLabel: 'Ya / Pasti',
-    value: 1.0,
-    badge: 'bg-emerald-50 text-emerald-700',
   },
 ];
 

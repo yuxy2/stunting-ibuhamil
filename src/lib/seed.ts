@@ -20,7 +20,7 @@ export interface UserDocument extends CurrentUser {
 }
 
 declare global {
-  var _mongoSeededV2Promise: Promise<void> | undefined;
+  var _mongoSeededV3Promise: Promise<void> | undefined;
 }
 
 async function runSeed(): Promise<void> {
@@ -37,7 +37,7 @@ async function runSeed(): Promise<void> {
     !existingG15 ||
     !existingG01 ||
     existingG01.bobotCBR !== 1.0 ||
-    !existingG01.pertanyaan
+    !existingG01.pertanyaan_awam
   ) {
     await gejalaCol.deleteMany({});
     await gejalaCol.insertMany(MASTER_GEJALA.map((item) => ({ ...item })));
@@ -106,11 +106,11 @@ async function runSeed(): Promise<void> {
 }
 
 export async function ensureDatabaseSeeded(): Promise<void> {
-  if (!global._mongoSeededV2Promise) {
-    global._mongoSeededV2Promise = runSeed().catch((err) => {
-      global._mongoSeededV2Promise = undefined;
+  if (!global._mongoSeededV3Promise) {
+    global._mongoSeededV3Promise = runSeed().catch((err) => {
+      global._mongoSeededV3Promise = undefined;
       throw err;
     });
   }
-  return global._mongoSeededV2Promise;
+  return global._mongoSeededV3Promise;
 }

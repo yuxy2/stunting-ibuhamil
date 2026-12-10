@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import PregnantMotherIllustration from '@/components/PregnantMotherIllustration';
+import ViewModeToggle from '@/components/ViewModeToggle';
 import { getTrimesterFromWeeks, MASTER_DIAGNOSIS } from '@/data/knowledge-base';
 import { useStunting } from '@/context/StuntingContext';
 import { DiagnosisCode, PatientRecord } from '@/types/stunting';
@@ -36,6 +37,7 @@ import { DiagnosisCode, PatientRecord } from '@/types/stunting';
 export default function DashboardPage() {
   const router = useRouter();
   const {
+    viewMode,
     isAuthenticated,
     isStaff,
     authReady,
@@ -187,7 +189,17 @@ export default function DashboardPage() {
     );
   }
 
+  const isAwam = viewMode === 'awam';
   const latestOwnRecord = !isStaff && patientsList.length > 0 ? patientsList[0] : null;
+  const latestDiagCode: DiagnosisCode = latestOwnRecord
+    ? latestOwnRecord.kodeDiagnosis ||
+      (latestOwnRecord.kategori.includes('Tinggi')
+        ? 'P01'
+        : latestOwnRecord.kategori.includes('Sedang')
+        ? 'P02'
+        : 'P03')
+    : 'P03';
+  const latestDiagInfo = MASTER_DIAGNOSIS[latestDiagCode];
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
@@ -293,22 +305,40 @@ export default function DashboardPage() {
                 Hasil Pemeriksaan Terakhir Ibu ({latestOwnRecord.tanggal})
               </span>
               <h2 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
-                {latestOwnRecord.kategori}
+                {isAwam ? latestDiagInfo.judulAwam : latestOwnRecord.kategori}
               </h2>
             </div>
-            <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200 self-start sm:self-center">
-              Tingkat Keyakinan: {latestOwnRecord.cf}
-            </span>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+              <ViewModeToggle />
+            </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+          {isAwam && (
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              {latestDiagInfo.pesanEmpatik}
+            </p>
+          )}
+
+          <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
             <div className="flex items-center gap-2 font-bold text-emerald-950 text-xs sm:text-sm">
               <HeartHandshake className="w-4 h-4 text-emerald-700 shrink-0" />
-              <span>Anjuran Gizi &amp; Tindakan untuk Ibu:</span>
+              <span>
+                {isAwam
+                  ? 'Checklist Praktis untuk Ibu:'
+                  : `Anjuran Klinis (${latestDiagInfo.labelLengkap} • CF ${latestOwnRecord.cf}):`}
+              </span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-              {resolvePatientSolution(latestOwnRecord)}
-            </p>
+            {isAwam ? (
+              <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 list-disc pl-5">
+                {latestDiagInfo.checklistPraktis.map((c, idx) => (
+                  <li key={idx}>{c}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                {resolvePatientSolution(latestOwnRecord)}
+              </p>
+            )}
           </div>
         </div>
       )}

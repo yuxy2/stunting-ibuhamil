@@ -1,4 +1,5 @@
 export type DiagnosisCode = 'P01' | 'P02' | 'P03';
+export type ViewMode = 'awam' | 'nakes';
 
 export interface Gejala {
   kode: string;
@@ -6,6 +7,8 @@ export interface Gejala {
   deskripsi: string;
   pertanyaan: string;
   bantuan: string;
+  pertanyaan_awam: string;
+  bantuan_info: string;
   kategori: string;
   bobotCBR: number;
   catatanPakar?: string;
@@ -16,6 +19,9 @@ export interface DiagnosisInfo {
   kode: DiagnosisCode;
   nama: string;
   labelLengkap: string;
+  judulAwam: string;
+  pesanEmpatik: string;
+  checklistPraktis: string[];
   kriteria: string;
   protokol: string;
   tingkatUrgensi: string;

@@ -31,6 +31,7 @@ import {
   ProductionRule,
   TrimesterType,
   UserCFMap,
+  ViewMode,
 } from '@/types/stunting';
 
 interface RegisterPayload {
@@ -62,6 +63,8 @@ export interface RetainCasePayload {
 }
 
 interface StuntingContextValue {
+  viewMode: ViewMode;
+  setViewMode: React.Dispatch<React.SetStateAction<ViewMode>>;
   isAuthenticated: boolean;
   isStaff: boolean;
   authReady: boolean;
@@ -102,6 +105,7 @@ const GUEST_USER: CurrentUser = {
 const StuntingContext = createContext<StuntingContextValue | undefined>(undefined);
 
 export function StuntingProvider({ children }: { children: React.ReactNode }) {
+  const [viewMode, setViewMode] = useState<ViewMode>('awam');
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [currentUser, setCurrentUser] = useState<CurrentUser>(GUEST_USER);
@@ -435,6 +439,8 @@ export function StuntingProvider({ children }: { children: React.ReactNode }) {
   return (
     <StuntingContext.Provider
       value={{
+        viewMode,
+        setViewMode,
         isAuthenticated,
         isStaff,
         authReady,
